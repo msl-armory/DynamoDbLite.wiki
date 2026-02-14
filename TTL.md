@@ -1,0 +1,107 @@
+# TTL (Time to Live)
+
+## Overview
+
+DynamoDbLite supports DynamoDB's Time to Live feature. When enabled, items with an expired TTL epoch are filtered out of all read operations and periodically cleaned up in the background.
+
+## Enabling TTL
+
+Use `UpdateTimeToLiveAsync` to enable TTL on a table. Specify the attribute name that holds the expiration timestamp (Unix epoch in seconds).
+
+```csharp
+await client.UpdateTimeToLiveAsync(new UpdateTimeToLiveRequest
+{
+    TableName = "Sessions",
+    TimeToLiveSpecification = new TimeToLiveSpecification
+    {
+        Enabled = true,
+        AttributeName = "ExpiresAt"
+    }
+});
+```
+
+When TTL is enabled, existing items are backfilled — DynamoDbLite scans all items and populates the internal `ttl_epoch` column from the specified attribute. Index entries are also backfilled.
+
+## Disabling TTL
+
+```csharp
+await client.UpdateTimeToLiveAsync(new UpdateTimeToLiveRequest
+{
+    TableName = "Sessions",
+    TimeToLiveSpecification = new TimeToLiveSpecification
+    {
+        Enabled = false,
+        AttributeName = "ExpiresAt"
+    }
+});
+```
+
+When disabled, all `ttl_epoch` values are cleared to NULL (items are no longer filtered by TTL).
+
+## Checking TTL Status
+
+```csharp
+var response = await client.DescribeTimeToLiveAsync("Sessions");
+Console.WriteLine(response.TimeToLiveDescription.TimeToLiveStatus); // ENABLED or DISABLED
+Console.WriteLine(response.TimeToLiveDescription.AttributeName);     // "ExpiresAt" or null
+```
+
+### Signatures
+
+```csharp
+Task<DescribeTimeToLiveResponse> DescribeTimeToLiveAsync(string tableName, CancellationToken ct = default)
+Task<DescribeTimeToLiveResponse> DescribeTimeToLiveAsync(DescribeTimeToLiveRequest request, CancellationToken ct = default)
+Task<UpdateTimeToLiveResponse> UpdateTimeToLiveAsync(UpdateTimeToLiveRequest request, CancellationToken ct = default)
+```
+
+## TTL Attribute Format
+
+The TTL attribute must be a number (`N`) attribute containing a Unix epoch timestamp in **seconds**:
+
+```csharp
+await client.PutItemAsync("Sessions", new Dictionary<string, AttributeValue>
+{
+    ["SessionId"] = new() { S = "sess-123" },
+    ["UserId"] = new() { S = "user-1" },
+    ["ExpiresAt"] = new() { N = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds().ToString() }
+});
+```
+
+Items where the TTL attribute is missing, not a number, or not parseable are treated as having no TTL (they never expire).
+
+## Read-Time Filtering
+
+All read operations automatically filter out expired items:
+
+- `GetItemAsync` — returns null for expired items
+- `QueryAsync` / `ScanAsync` — excludes expired items from results
+- `BatchGetItemAsync` — excludes expired items
+- `TransactGetItemsAsync` — excludes expired items
+
+The filter is unconditional: `(ttl_epoch IS NULL OR ttl_epoch >= @nowEpoch)`. Items without a TTL epoch (NULL) are always included.
+
+## Background Cleanup
+
+After read operations, DynamoDbLite triggers a fire-and-forget background task to physically delete expired items. This cleanup is throttled to at most once every 30 seconds per table.
+
+The cleanup:
+1. Deletes expired rows from the `items` table
+2. Deletes expired rows from all index tables
+3. Updates the table's item count and size statistics
+
+## Validation
+
+- `TimeToLiveSpecification.Enabled` must be explicitly `true` or `false` (null throws an error)
+- Enabling TTL when already enabled throws `AmazonDynamoDBException`
+- Disabling TTL when already disabled throws `AmazonDynamoDBException`
+- `AttributeName` is required when enabling
+
+## Parity Notes
+
+| Behavior | DynamoDB | DynamoDbLite |
+|---|---|---|
+| Deletion timing | ~48 hours after expiry | Filtered instantly at read time; physical deletion within 30 seconds |
+| Deletion visibility | Expired items may still appear | Expired items are never returned |
+| Enable/disable latency | Can take up to 1 hour | Immediate |
+| Backfill on enable | Not applicable | Scans all items and populates `ttl_epoch` |
+| DynamoDB Streams | Emits deletion events | Not supported (no streams) |
