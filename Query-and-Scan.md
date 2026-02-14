@@ -2,7 +2,7 @@
 
 ## Overview
 
-Query retrieves items by primary key with optional sort key conditions. Scan reads every item in a table or index. Both support filtering, projection, and pagination.
+Query retrieves items by primary key with optional sort key conditions. Scan reads every item in a table or index. Both support filtering, projection, and pagination. See [Querying](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.html) and [Scanning](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Scan.html) in the AWS docs.
 
 ## QueryAsync
 
@@ -200,7 +200,7 @@ See [Secondary Indexes](Secondary-Indexes) for details on index projection and b
 
 ## Legacy API Support
 
-DynamoDbLite supports the legacy `KeyConditions`, `QueryFilter`, and `ScanFilter` dictionary-based APIs. These are automatically converted to expression-based equivalents internally.
+DynamoDbLite supports the legacy [`KeyConditions`](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Query.html#DDB-Query-request-KeyConditions), `QueryFilter`, and `ScanFilter` dictionary-based APIs. These are automatically converted to expression-based equivalents internally.
 
 ### Supported Legacy Comparison Operators
 

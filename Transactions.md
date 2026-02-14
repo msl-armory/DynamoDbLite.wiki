@@ -2,7 +2,7 @@
 
 ## Overview
 
-DynamoDbLite supports transactional reads and writes with all-or-nothing semantics. Transactions evaluate conditions before executing any writes, and the entire operation is wrapped in a single SQLite transaction.
+DynamoDbLite supports transactional reads and writes with all-or-nothing semantics. Transactions evaluate conditions before executing any writes, and the entire operation is wrapped in a single SQLite transaction. See [DynamoDB Transactions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html) in the AWS docs.
 
 ## TransactWriteItemsAsync
 
@@ -230,3 +230,7 @@ Each `ItemResponse` in `Responses` contains an `Item` (the retrieved attributes)
 - `ClientRequestToken` idempotency uses an in-memory cache with 10-minute TTL (not persisted across restarts)
 - No `ReturnConsumedCapacity` support (consumed capacity is not tracked)
 - Index maintenance happens within the same transaction
+
+## Next Steps
+
+- [API Parity](API-Parity) — full compatibility matrix and behavioral differences

@@ -2,7 +2,7 @@
 
 ## Overview
 
-DynamoDbLite supports the full lifecycle of DynamoDB table management: creation with key schemas and indexes, deletion, description, listing, and updates (GSI modifications).
+DynamoDbLite supports the full lifecycle of DynamoDB table management: creation with key schemas and indexes, deletion, description, listing, and updates (GSI modifications). See [Working with Tables](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithTables.html) in the AWS docs.
 
 ## CreateTableAsync
 
@@ -246,3 +246,8 @@ await client.UpdateTableAsync(new UpdateTableRequest
 - GSI creation is synchronous (no `CREATING` status transition)
 - Backfill happens immediately within the same call
 - LSIs cannot be added after table creation (matches DynamoDB)
+
+## Next Steps
+
+- [Item Operations](Item-Operations) — reading and writing data
+- [Secondary Indexes](Secondary-Indexes) — adding GSIs and LSIs

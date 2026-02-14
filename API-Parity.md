@@ -2,7 +2,7 @@
 
 ## Overview
 
-DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. This page documents which operations are supported, partially supported, stubbed, or not implemented, and highlights behavioral differences from real DynamoDB.
+DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. This page documents which operations are supported, partially supported, stubbed, or not implemented, and highlights behavioral differences from real DynamoDB. See the [DynamoDB API Reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/) for the full AWS API specification.
 
 ## Operation Support Matrix
 

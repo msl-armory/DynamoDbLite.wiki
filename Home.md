@@ -1,6 +1,8 @@
+![DynamoDbLite Logo](https://raw.githubusercontent.com/marklauter/DynamoDbLite/refs/heads/main/images/dynamodblite-logo.png)
+
 # DynamoDbLite
 
-A lightweight, in-process implementation of `IAmazonDynamoDB` backed by SQLite — for local development, testing, and offline-capable apps.
+A lightweight, in-process implementation of `IAmazonDynamoDB` backed by SQLite — for local development, testing, and offline-capable apps. See the [AWS DynamoDB Developer Guide](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/) for DynamoDB concepts.
 
 ## Why DynamoDbLite?
 

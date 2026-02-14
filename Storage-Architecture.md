@@ -253,3 +253,7 @@ On every write (put, delete, update, batch, transaction), DynamoDbLite:
 5. If the item is missing index key attributes (sparse index), no entry is created
 
 All operations happen within the same SQLite transaction as the base table write.
+
+## Next Steps
+
+- [API Parity](API-Parity) — full compatibility matrix and behavioral differences

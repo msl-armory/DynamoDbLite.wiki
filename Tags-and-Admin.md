@@ -2,7 +2,7 @@
 
 ## Tags
 
-DynamoDbLite supports resource tagging on tables, matching the DynamoDB tag API.
+DynamoDbLite supports resource tagging on tables, matching the DynamoDB tag API. See [Tagging for DynamoDB](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Tagging.html) in the AWS docs.
 
 ### TagResourceAsync
 
@@ -220,3 +220,8 @@ Console.WriteLine(status.ImportTableDescription.ImportedItemCount);
 - Compression is not supported
 - Export runs as a background task; use `DescribeExportAsync` to poll for completion
 - Import creates the table synchronously, then imports items in the background
+
+## Next Steps
+
+- [Storage Architecture](Storage-Architecture) — SQLite schema, concurrency, expression engine
+- [API Parity](API-Parity) — full compatibility matrix

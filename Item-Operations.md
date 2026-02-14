@@ -2,7 +2,7 @@
 
 ## Overview
 
-DynamoDbLite supports the four core item operations: Put, Get, Delete, and Update. All operations support expressions (condition, projection, update) and expression attribute name/value substitution.
+DynamoDbLite supports the four core item operations: Put, Get, Delete, and Update. All operations support [expressions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.html) (condition, projection, update) and expression attribute name/value substitution. See [Working with Items](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html) in the AWS docs.
 
 ## PutItemAsync
 
@@ -271,3 +271,8 @@ ExpressionAttributeValues = new Dictionary<string, AttributeValue>
 | `BETWEEN ... AND ...` | `Age BETWEEN :min AND :max` |
 | `IN` | `Status IN (:a, :b, :c)` |
 | `AND`, `OR`, `NOT` | `#a = :x AND #b > :y` |
+
+## Next Steps
+
+- [Query and Scan](Query-and-Scan) — querying by key conditions and scanning
+- [Batch Operations](Batch-Operations) — reading and writing multiple items

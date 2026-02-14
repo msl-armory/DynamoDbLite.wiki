@@ -2,7 +2,7 @@
 
 ## Overview
 
-Batch operations allow reading or writing multiple items in a single call, potentially across multiple tables. DynamoDbLite executes these atomically within a single SQLite transaction.
+Batch operations allow reading or writing multiple items in a single call, potentially across multiple tables. DynamoDbLite executes these atomically within a single SQLite transaction. See [Batch Operations](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html#WorkingWithItems.BatchOperations) in the AWS docs.
 
 ## BatchGetItemAsync
 
@@ -172,3 +172,7 @@ await client.BatchWriteItemAsync(new BatchWriteItemRequest
 - `UnprocessedItems` is always empty — no partial failures
 - No `ConditionExpression` support on individual write requests (matches DynamoDB; use [Transactions](Transactions) for conditional writes)
 - Duplicate key detection happens before any writes — the entire batch is rejected if duplicates are found
+
+## Next Steps
+
+- [Transactions](Transactions) — all-or-nothing multi-item operations with conditions

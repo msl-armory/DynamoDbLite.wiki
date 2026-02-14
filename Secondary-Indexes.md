@@ -2,7 +2,7 @@
 
 ## Overview
 
-DynamoDbLite supports both Global Secondary Indexes (GSI) and Local Secondary Indexes (LSI). Each index is stored as a separate SQLite table and is automatically maintained on every write operation.
+DynamoDbLite supports both Global Secondary Indexes (GSI) and Local Secondary Indexes (LSI). Each index is stored as a separate SQLite table and is automatically maintained on every write operation. See [Secondary Indexes](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html) in the AWS docs.
 
 ## Global Secondary Indexes (GSI)
 
@@ -268,3 +268,7 @@ Each index is stored as a separate SQLite table named `idx_{tableName}_{indexNam
 - ConsistentRead on GSI throws `AmazonDynamoDBException` (matches DynamoDB)
 - LSIs cannot be added after table creation (matches DynamoDB)
 - Index provisioned throughput is stored but not enforced
+
+## Next Steps
+
+- [Query and Scan](Query-and-Scan) — querying and scanning indexes

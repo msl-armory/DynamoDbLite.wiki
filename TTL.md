@@ -2,7 +2,7 @@
 
 ## Overview
 
-DynamoDbLite supports DynamoDB's Time to Live feature. When enabled, items with an expired TTL epoch are filtered out of all read operations and periodically cleaned up in the background.
+DynamoDbLite supports DynamoDB's Time to Live feature. When enabled, items with an expired TTL epoch are filtered out of all read operations and periodically cleaned up in the background. See [DynamoDB TTL](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html) in the AWS docs.
 
 ## Enabling TTL
 
@@ -105,3 +105,8 @@ The cleanup:
 | Enable/disable latency | Can take up to 1 hour | Immediate |
 | Backfill on enable | Not applicable | Scans all items and populates `ttl_epoch` |
 | DynamoDB Streams | Emits deletion events | Not supported (no streams) |
+
+## Next Steps
+
+- [Tags and Admin](Tags-and-Admin) — resource tagging, endpoints, export/import
+- [API Parity](API-Parity) — full compatibility matrix

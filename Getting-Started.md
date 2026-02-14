@@ -1,12 +1,14 @@
 # Getting Started
 
+Built against [AWSSDK.DynamoDBv2](https://www.nuget.org/packages/AWSSDK.DynamoDBv2) v4 on .NET 10. See the [AWS DynamoDB Developer Guide](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/) for DynamoDB concepts.
+
 ## Installation
 
-Add the NuGet packages to your project:
+Add a project reference to DynamoDbLite (NuGet packages are not yet published):
 
-```bash
-dotnet add package DynamoDbLite
-dotnet add package DynamoDbLite.DependencyInjection  # optional, for DI registration
+```xml
+<ProjectReference Include="..\DynamoDbLite\DynamoDbLite.csproj" />
+<ProjectReference Include="..\DynamoDbLite.DependencyInjection\DynamoDbLite.DependencyInjection.csproj" /> <!-- optional, for DI registration -->
 ```
 
 ## Setup
