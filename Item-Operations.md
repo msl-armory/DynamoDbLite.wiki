@@ -180,14 +180,52 @@ Task<UpdateItemResponse> UpdateItemAsync(string tableName, Dictionary<string, At
 - **ReturnValues** — `NONE`, `ALL_OLD`, `ALL_NEW`, `UPDATED_OLD`, or `UPDATED_NEW`
 - **AttributeUpdates** — legacy API (converted to UpdateExpression internally)
 
-### UpdateExpression Clauses
+### UpdateExpression clauses
 
 | Clause | Syntax | Description |
 |---|---|---|
-| `SET` | `SET #a = :val, #b = :val2` | Set attribute values |
+| `SET` | `SET path = value` | Set attribute values (see [SET value expressions](#set-value-expressions) below) |
 | `REMOVE` | `REMOVE #a, #b` | Remove attributes |
-| `ADD` | `ADD #counter :increment` | Add to number or set |
-| `DELETE` | `DELETE #stringSet :subset` | Remove elements from a set |
+| `ADD` | `ADD path :val` | Add to a number or insert elements into a set (numbers, string sets, number sets, binary sets) |
+| `DELETE` | `DELETE path :val` | Remove elements from a set (string sets, number sets, binary sets only) |
+
+You can combine multiple clauses in a single expression: `SET #a = :v REMOVE #b ADD #c :n DELETE #d :s`.
+
+### SET value expressions
+
+The right-hand side of a `SET` action supports several forms:
+
+| Form | Example | Description |
+|---|---|---|
+| Value reference | `SET #a = :val` | Assign a literal value |
+| Path reference | `SET #a = #b` | Copy the value of another attribute |
+| Arithmetic (`+`) | `SET #a = #a + :inc` | Add two numeric values |
+| Arithmetic (`-`) | `SET #a = #a - :dec` | Subtract two numeric values |
+| `if_not_exists` | `SET #a = if_not_exists(#a, :default)` | Use the existing value if present, otherwise use the default |
+| `list_append` | `SET #a = list_append(#a, :newItems)` | Concatenate two lists |
+
+**Arithmetic** — both operands must be numbers (`N`). Throws `ArgumentException` if either operand is a non-numeric type.
+
+**`if_not_exists(path, default)`** — returns the current value at `path` if it exists, otherwise evaluates `default`. Commonly combined with arithmetic for atomic counters: `SET ViewCount = if_not_exists(ViewCount, :zero) + :one`.
+
+**`list_append(list1, list2)`** — both operands must be lists (`L`). Throws `ArgumentException` if either operand is a non-list type. To prepend, swap the order: `list_append(:newItems, #a)`.
+
+### ADD behavior
+
+`ADD` works with numbers and sets. If the attribute does not exist, `ADD` creates it with the provided value.
+
+- **Number** (`N`) — adds the value to the existing number. Both the existing attribute and the provided value must be `N` type.
+- **String set** (`SS`), **number set** (`NS`), **binary set** (`BS`) — performs a union, adding only elements not already in the set.
+
+If the existing attribute and the provided value have mismatched types, `ADD` is silently ignored.
+
+### DELETE behavior
+
+`DELETE` works with sets only. It removes elements from an existing set.
+
+- **String set** (`SS`), **number set** (`NS`), **binary set** (`BS`) — removes matching elements from the set.
+
+If the attribute does not exist, `DELETE` is a no-op. If the existing attribute and the provided value have mismatched types, `DELETE` is silently ignored.
 
 ### Example
 
@@ -225,6 +263,8 @@ var response = await client.UpdateItemAsync(new UpdateItemRequest
 ### Validation
 
 - Key attributes cannot be modified via UpdateExpression (throws `AmazonDynamoDBException`)
+- Arithmetic operands must both be numeric — throws `ArgumentException` on type mismatch
+- `list_append` operands must both be lists — throws `ArgumentException` on type mismatch
 
 ### Exceptions
 

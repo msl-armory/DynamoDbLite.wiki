@@ -44,7 +44,13 @@ var client = new DynamoDbClient();
 var client = new DynamoDbClient(new DynamoDbLiteOptions("Data Source=myapp.db"));
 ```
 
-See [Getting Started](Getting-Started) for full setup instructions.
+For dependency injection, use the `DynamoDbLite.DependencyInjection` package:
+
+```csharp
+services.AddDynamoDbLite(new DynamoDbLiteOptions("Data Source=myapp.db"));
+```
+
+See [Getting Started](Getting-Started) for full setup instructions including configuration-based DI registration.
 
 ## API reference
 

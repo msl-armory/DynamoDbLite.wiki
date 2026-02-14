@@ -84,7 +84,8 @@ var orders = response.Responses["Orders"];
 
 - `UnprocessedKeys` is always an empty dictionary — DynamoDbLite never partially fails
 - TTL-expired items are filtered out
-- `ConsistentRead` is accepted per table but has no effect
+- `ConsistentRead` is accepted per table but has no effect — all reads use the same SQLite snapshot
+- `ReturnConsumedCapacity` is accepted but ignored — the response never includes capacity data
 
 ## BatchWriteItemAsync
 
@@ -172,6 +173,7 @@ await client.BatchWriteItemAsync(new BatchWriteItemRequest
 - `UnprocessedItems` is always empty — no partial failures
 - No `ConditionExpression` support on individual write requests (matches DynamoDB; use [Transactions](Transactions) for conditional writes)
 - Duplicate key detection happens before any writes — the entire batch is rejected if duplicates are found
+- `ReturnConsumedCapacity` is accepted but ignored — the response never includes capacity data
 
 ## Next Steps
 

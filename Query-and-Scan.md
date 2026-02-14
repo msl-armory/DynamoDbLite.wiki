@@ -26,7 +26,7 @@ Task<QueryResponse> QueryAsync(QueryRequest request, CancellationToken ct = defa
 - **Limit** — maximum number of items to evaluate (before filtering)
 - **ExclusiveStartKey** — resume pagination from this key
 - **Select** — `ALL_ATTRIBUTES` (default), `COUNT`, or `ALL_PROJECTED_ATTRIBUTES`
-- **ConsistentRead** — accepted but has no effect on table queries (always consistent)
+- **ConsistentRead** — accepted but has no effect on table queries (always consistent). Throws `AmazonDynamoDBException` when set to `true` on a GSI query.
 
 ### KeyConditionExpression Operators
 
@@ -139,6 +139,8 @@ Task<ScanResponse> ScanAsync(string tableName, List<string> attributesToGet, Dic
 - **Limit** — maximum items to evaluate
 - **ExclusiveStartKey** — resume pagination
 - **Select** — `ALL_ATTRIBUTES`, `COUNT`, or `ALL_PROJECTED_ATTRIBUTES`
+- **ExpressionAttributeNames** / **ExpressionAttributeValues** — expression substitutions
+- **ConsistentRead** — accepted but has no effect (always consistent)
 
 ### Example
 
@@ -209,6 +211,7 @@ DynamoDbLite supports the legacy [`KeyConditions`](https://docs.aws.amazon.com/a
 ## Parity Notes
 
 - `ConsistentRead` is accepted but all reads are strongly consistent (SQLite behavior)
+- `ConsistentRead = true` on a GSI query throws `AmazonDynamoDBException` — matches DynamoDB, which does not support consistent reads on global secondary indexes
 - No parallel scan segments (`TotalSegments` / `Segment` not supported)
 - `Limit` applies before `FilterExpression` (matches DynamoDB behavior)
 - TTL-expired items are automatically filtered out of results
