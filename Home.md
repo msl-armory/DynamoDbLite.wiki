@@ -46,7 +46,7 @@ var client = new DynamoDbClient(new DynamoDbLiteOptions("Data Source=myapp.db"))
 
 See [Getting Started](Getting-Started) for full setup instructions.
 
-## Wiki Pages
+## API reference
 
 - [Getting Started](Getting-Started) — installation, configuration, first steps
 - [Table Operations](Table-Operations) — CreateTable, DeleteTable, DescribeTable, ListTables, UpdateTable
@@ -57,5 +57,9 @@ See [Getting Started](Getting-Started) for full setup instructions.
 - [Secondary Indexes](Secondary-Indexes) — GSI, LSI, projection types
 - [TTL](TTL) — Time to Live configuration and behavior
 - [Tags and Admin](Tags-and-Admin) — tags, endpoints, limits, export/import
-- [Storage Architecture](Storage-Architecture) — SQLite schema, concurrency, expression engine
+
+## Advanced
+
+- [Storage Architecture](Storage-Architecture) — SQLite schema, concurrency, class hierarchy
+- [Expression Engine](Expression-Engine) — tokenizer, parsers, AST, evaluators
 - [API Parity](API-Parity) — compatibility matrix and behavioral differences

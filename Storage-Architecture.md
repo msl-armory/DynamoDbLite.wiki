@@ -166,51 +166,6 @@ Contains ":memory:" or "Mode=Memory" → InMemorySqliteStore
 Otherwise → FileSqliteStore
 ```
 
-## Expression Evaluation Pipeline
-
-DynamoDbLite implements a full expression engine for DynamoDB's expression language, using the [Superpower](https://github.com/datalust/superpower) parser combinator library.
-
-### Pipeline
-
-```
-Expression string → DynamoDbTokenizer → Parser → AST → Evaluator/SQL Builder
-```
-
-### Components
-
-| Component | File | Purpose |
-|---|---|---|
-| `DynamoDbTokenizer` | `Expressions/DynamoDbTokenizer.cs` | Tokenizes expression strings into `DynamoDbToken` tokens with keyword reclassification |
-| `DynamoDbToken` | `Expressions/DynamoDbToken.cs` | Token type enum (identifier, number, string, operators, keywords) |
-| `Ast` | `Expressions/Ast.cs` | AST record types for all expression nodes |
-| `ConditionExpressionParser` | `Expressions/ConditionExpressionParser.cs` | Parses ConditionExpression into AST |
-| `ConditionExpressionEvaluator` | `Expressions/ConditionExpressionEvaluator.cs` | Evaluates condition AST against an item |
-| `UpdateExpressionParser` | `Expressions/UpdateExpressionParser.cs` | Parses UpdateExpression (SET, REMOVE, ADD, DELETE) |
-| `UpdateExpressionEvaluator` | `Expressions/UpdateExpressionEvaluator.cs` | Applies update AST to produce a new item |
-| `ProjectionExpressionParser` | `Expressions/ProjectionExpressionParser.cs` | Parses ProjectionExpression into attribute paths |
-| `ProjectionExpressionEvaluator` | `Expressions/ProjectionExpressionEvaluator.cs` | Filters item attributes to projected set |
-| `KeyConditionExpressionParser` | `Expressions/KeyConditionExpressionParser.cs` | Parses KeyConditionExpression |
-| `KeyConditionSqlBuilder` | `KeyConditionSqlBuilder.cs` | Translates KeyCondition AST into SQL WHERE fragments |
-
-### Expression Types
-
-| Expression | Used By | Evaluated |
-|---|---|---|
-| `ConditionExpression` | PutItem, DeleteItem, UpdateItem, Transactions | In-memory against item |
-| `UpdateExpression` | UpdateItem, TransactWriteItems (Update) | In-memory, produces new item |
-| `ProjectionExpression` | GetItem, Query, Scan, BatchGet, TransactGet | In-memory attribute filtering |
-| `KeyConditionExpression` | Query | Translated to SQL WHERE clause |
-| `FilterExpression` | Query, Scan | In-memory post-retrieval filter |
-
-### Key Condition to SQL Translation
-
-`KeyConditionSqlBuilder` converts the KeyCondition AST into SQL fragments for efficient SQLite querying:
-
-- Partition key equality → `pk = @pk`
-- Sort key conditions → SQL comparisons on `sk` (string) or `sk_num` (numeric)
-- `begins_with` → `sk >= @prefix AND sk < @prefixEnd`
-- `BETWEEN` → `sk >= @low AND sk <= @high` (or `sk_num` for numeric)
-
 ## Serialization
 
 `AttributeValueSerializer` handles conversion between DynamoDB's `Dictionary<string, AttributeValue>` and JSON:
@@ -256,4 +211,5 @@ All operations happen within the same SQLite transaction as the base table write
 
 ## Next Steps
 
-- [API Parity](API-Parity) — full compatibility matrix and behavioral differences
+- [Expression Engine](Expression-Engine) — tokenizer, parsers, AST, evaluators
+- [API Parity](API-Parity) — compatibility matrix and behavioral differences
