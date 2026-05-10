@@ -144,6 +144,7 @@ await client.CreateTableAsync(new CreateTableRequest
 - Maximum 5 LSIs per table
 - Must share the table's partition key
 - Can only be created at table creation time (cannot be added later)
+- `ConsistentRead` is accepted on LSI queries (unlike GSI, where it throws)
 
 ## Projection Types
 
@@ -260,6 +261,8 @@ Each index is stored as a separate SQLite table named `idx_{tableName}_{indexNam
 | `table_sk` | Original table sort key |
 | `ttl_epoch` | TTL epoch (propagated from the base item) |
 | `item_json` | Full item JSON |
+
+The composite primary key is `(pk, sk, table_pk, table_sk)`, which lets multiple base-table items share the same index key (typical of GSI fan-out). The DynamoDB table name is encoded into the SQLite table name itself, so no separate `table_name` column is needed.
 
 ## Parity Notes
 

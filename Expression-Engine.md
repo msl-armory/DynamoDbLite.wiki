@@ -50,10 +50,10 @@ All expression types support `ExpressionAttributeNames` (placeholder `#name` →
 |---|---|
 | Partition key equality | `pk = @pk` |
 | Sort key `=`, `<`, `<=`, `>`, `>=` | Comparison on `sk` (string) or `sk_num` (numeric) |
-| `begins_with(sk, :prefix)` | `sk >= @prefix AND sk < @prefixEnd` |
-| `sk BETWEEN :low AND :high` | `sk >= @low AND sk <= @high` (or `sk_num` for numeric) |
+| `begins_with(sk, :prefix)` | `sk >= @skPrefix AND sk < @skPrefixEnd` (with a `SUBSTR(sk, 1, n) = @skPrefix` fallback for prefixes that cannot be incremented, e.g. all-`￿`) |
+| `sk BETWEEN :low AND :high` | `sk BETWEEN @skLow AND @skHigh` (or `sk_num BETWEEN @skLow AND @skHigh` for numeric) |
 
-Numeric sort keys use the `sk_num` column (stored as `REAL`) to preserve numeric ordering. String sort keys use the `sk` column with lexicographic ordering.
+Numeric sort keys use the `sk_num` column (stored as `REAL`) to preserve numeric ordering. String sort keys use the `sk` column with lexicographic ordering. `begins_with` applies only to string sort keys — numeric sort keys do not support it.
 
 ## Condition expression operators
 
@@ -66,6 +66,8 @@ The condition expression parser and evaluator support:
 - **In**: `value IN (a, b, c)`
 - **Parentheses**: grouping with `(` and `)`
 
+`size()` returns a number suitable for comparison (e.g. `size(Items) > :n`). On a Number attribute it returns the character length of the string representation of the number — real DynamoDB rejects `size()` on `N`, so this is a deliberate deviation that lets `size()` work uniformly across types.
+
 ## Update expression clauses
 
 The update expression parser supports all four DynamoDB clauses:
@@ -75,7 +77,15 @@ The update expression parser supports all four DynamoDB clauses:
 - **ADD** — `ADD path :val` (numeric addition or set union)
 - **DELETE** — `DELETE path :val` (set subtraction)
 
-Multiple clauses can appear in a single expression: `SET #a = :v1 REMOVE #b ADD #c :v2`.
+Multiple clauses can appear in a single expression and **must appear in the order SET → REMOVE → ADD → DELETE** (the parser is order-sensitive): `SET #a = :v1 REMOVE #b ADD #c :v2`.
+
+Unlike `SET`, the `ADD` and `DELETE` clauses accept only an `ExpressionAttributeValue` reference (`:val`) as their second operand — a path-to-path form (`ADD path1 path2`) is not supported.
+
+## Error handling
+
+- Tokenization or parse failures throw a Superpower `ParseException` describing the position and expected token.
+- Unknown `ExpressionAttributeName` (`#name`) or `ExpressionAttributeValue` (`:val`) references throw `ArgumentException` during evaluation.
+- Type-mismatched arithmetic (`SET n = path + :val` where one operand is non-numeric) and `list_append` with non-list operands throw `ArgumentException`.
 
 ## Next steps
 

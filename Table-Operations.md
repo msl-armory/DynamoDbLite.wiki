@@ -91,12 +91,8 @@ await client.DeleteTableAsync("Orders");
 - Drops all index tables (GSI + LSI)
 - Removes TTL configuration
 - Removes all tags
-- Returns `TableStatus.DELETING` in the response (table is already gone)
-
-### Parity Notes
-
-- Deletion is synchronous (no `DELETING` wait period)
 - Throws `ResourceNotFoundException` if the table doesn't exist
+- Deletion is synchronous — the table is gone before the call returns. The response carries `TableStatus.DELETING` to satisfy the `DeleteTableResponse` contract; no polling is needed.
 
 ## DescribeTableAsync
 
@@ -180,7 +176,7 @@ while (page.LastEvaluatedTableName is not null)
 
 ## UpdateTableAsync
 
-Modifies an existing table. Currently supports GSI creation (with backfill) and GSI deletion.
+Modifies an existing table. Supports GSI creation (with backfill), GSI deletion, and provisioned-throughput updates (accepted but not enforced).
 
 ### Signatures
 

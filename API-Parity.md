@@ -14,7 +14,7 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 | `DeleteTableAsync` | **Supported** | Synchronous deletion |
 | `DescribeTableAsync` | **Supported** | Exact item count and size |
 | `ListTablesAsync` | **Supported** | All overloads |
-| `UpdateTableAsync` | **Partial** | GSI create/delete; throughput changes accepted but no-op |
+| `UpdateTableAsync` | **Partial** | GSI create/delete; throughput and billing-mode changes accepted but no-op; other UpdateTable fields silently ignored |
 
 ### Item CRUD
 
@@ -57,13 +57,13 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 | GSI deletion | **Supported** | |
 | Projection types (ALL, KEYS_ONLY, INCLUDE) | **Supported** | |
 | Sparse indexes | **Supported** | |
-| ConsistentRead on GSI | **Supported** | Throws exception (matches DynamoDB) |
+| `ConsistentRead=true` on GSI | **Not Implemented** | Throws `AmazonDynamoDBException` on call (matches DynamoDB, which rejects strongly-consistent reads on GSIs) |
 
 ### TTL
 
 | Operation | Status | Notes |
 |---|---|---|
-| `UpdateTimeToLiveAsync` | **Supported** | Enable/disable with backfill |
+| `UpdateTimeToLiveAsync` | **Supported** | Enable/disable; enabling immediately backfills existing items' TTL epoch |
 | `DescribeTimeToLiveAsync` | **Supported** | |
 
 ### Tags
@@ -79,17 +79,18 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 | Operation | Status | Notes |
 |---|---|---|
 | `DescribeEndpointsAsync` | **Stubbed** | Returns `dynamodb.localhost` |
-| `DescribeLimitsAsync` | **Stubbed** | Returns hardcoded values (80K/40K) |
+| `DescribeLimitsAsync` | **Stubbed** | Returns hardcoded limits (account: 80,000 R/W; table: 40,000 R/W) |
 | `DetermineServiceOperationEndpoint` | **Stubbed** | Returns `http://dynamodb.localhost` |
+| `Paginators` | **Not Implemented** | Property always returns `null` |
 
 ### Export & Import
 
 | Operation | Status | Notes |
 |---|---|---|
-| `ExportTableToPointInTimeAsync` | **Supported** | Local filesystem, DYNAMODB_JSON only |
+| `ExportTableToPointInTimeAsync` | **Supported** | Local filesystem via `S3Bucket` field (treated as a directory path); DYNAMODB_JSON only |
 | `DescribeExportAsync` | **Supported** | |
 | `ListExportsAsync` | **Supported** | |
-| `ImportTableAsync` | **Supported** | Local filesystem, DYNAMODB_JSON only |
+| `ImportTableAsync` | **Supported** | Local filesystem via `S3BucketSource.S3Bucket` field (treated as a directory path); DYNAMODB_JSON only |
 | `DescribeImportAsync` | **Supported** | |
 | `ListImportsAsync` | **Supported** | |
 
@@ -130,8 +131,11 @@ All throw `NotImplementedException`:
 
 ### PartiQL (Not Supported)
 
-- `ExecuteStatementAsync` — throws `NotSupportedException`
-- `ExecuteTransactionAsync` — throws `NotSupportedException`
+These throw `NotSupportedException` (rather than `NotImplementedException` used elsewhere) because PartiQL is intentionally out of scope for this emulator, not pending implementation.
+
+- `ExecuteStatementAsync`
+- `BatchExecuteStatementAsync`
+- `ExecuteTransactionAsync`
 
 ### Other (Not Implemented)
 
@@ -157,8 +161,8 @@ All throw `NotImplementedException`:
 | **TTL enable/disable** | Can take up to 1 hour | Immediate |
 | **Item count / table size** | Updated approximately every 6 hours | Updated on every write (exact) |
 | **Table ARN** | Region-specific, real account ID | `arn:aws:dynamodb:local:000000000000:table/{name}` |
-| **Export/Import** | S3-based | Local filesystem |
-| **Export format** | DYNAMODB_JSON and ION | DYNAMODB_JSON only |
+| **Export/Import** | S3-based | Local filesystem (the `S3Bucket` field is reused as a directory path) |
+| **Export/Import format** | DYNAMODB_JSON and ION | DYNAMODB_JSON only |
 | **Parallel scan** | Supports segments for parallelism | Not supported (TotalSegments/Segment ignored) |
 | **Idempotency token** | Persisted server-side | In-memory cache with 10-minute TTL |
 | **UnprocessedKeys/Items** | May return unprocessed items under throttling | Always empty (all items processed) |

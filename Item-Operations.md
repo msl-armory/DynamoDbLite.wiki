@@ -23,7 +23,7 @@ Task<PutItemResponse> PutItemAsync(string tableName, Dictionary<string, Attribut
 - **ConditionExpression** — condition that must be true for the put to succeed
 - **ExpressionAttributeNames** — name substitutions (`#name` placeholders)
 - **ExpressionAttributeValues** — value substitutions (`:value` placeholders)
-- **ReturnValues** — `NONE` (default) or `ALL_OLD` (returns the previous item)
+- **ReturnValues** — `NONE` (default) or `ALL_OLD` (returns the previous item, if one existed; `response.Attributes` is **null** when no prior item was found)
 
 ### Example
 
@@ -130,7 +130,7 @@ Task<DeleteItemResponse> DeleteItemAsync(string tableName, Dictionary<string, At
 - **Key** (required) — the primary key of the item to delete
 - **ConditionExpression** — condition that must be true for the delete to succeed
 - **ExpressionAttributeNames** / **ExpressionAttributeValues** — expression substitutions
-- **ReturnValues** — `NONE` (default) or `ALL_OLD`
+- **ReturnValues** — `NONE` (default) or `ALL_OLD` (`response.Attributes` is **null** when no prior item existed)
 
 ### Example
 
@@ -166,6 +166,8 @@ Updates attributes of an existing item, or creates a new item if it doesn't exis
 
 ```csharp
 Task<UpdateItemResponse> UpdateItemAsync(UpdateItemRequest request, CancellationToken ct = default)
+
+// Legacy AttributeUpdates overloads (deprecated — prefer UpdateExpression on the request object)
 Task<UpdateItemResponse> UpdateItemAsync(string tableName, Dictionary<string, AttributeValue> key, Dictionary<string, AttributeValueUpdate> attributeUpdates, CancellationToken ct = default)
 Task<UpdateItemResponse> UpdateItemAsync(string tableName, Dictionary<string, AttributeValue> key, Dictionary<string, AttributeValueUpdate> attributeUpdates, ReturnValue returnValues, CancellationToken ct = default)
 ```
@@ -204,7 +206,7 @@ The right-hand side of a `SET` action supports several forms:
 | `if_not_exists` | `SET #a = if_not_exists(#a, :default)` | Use the existing value if present, otherwise use the default |
 | `list_append` | `SET #a = list_append(#a, :newItems)` | Concatenate two lists |
 
-**Arithmetic** — both operands must be numbers (`N`). Throws `ArgumentException` if either operand is a non-numeric type.
+**Arithmetic** — both operands must be numbers (`N`). Throws `ArgumentException` if either operand is a non-numeric type. Computation uses `decimal` precision internally, avoiding floating-point rounding for counter and financial use cases.
 
 **`if_not_exists(path, default)`** — returns the current value at `path` if it exists, otherwise evaluates `default`. Commonly combined with arithmetic for atomic counters: `SET ViewCount = if_not_exists(ViewCount, :zero) + :one`.
 
@@ -212,12 +214,14 @@ The right-hand side of a `SET` action supports several forms:
 
 ### ADD behavior
 
-`ADD` works with numbers and sets. If the attribute does not exist, `ADD` creates it with the provided value.
+`ADD` works with numbers and sets. If the attribute does not exist, `ADD` creates it with the provided value (regardless of supported type). When the attribute already exists, both operands must be the same type:
 
-- **Number** (`N`) — adds the value to the existing number. Both the existing attribute and the provided value must be `N` type.
-- **String set** (`SS`), **number set** (`NS`), **binary set** (`BS`) — performs a union, adding only elements not already in the set.
+- **Number** (`N`) — adds the value to the existing number.
+- **String set** (`SS`) — performs a union, adding only elements not already in the set.
+- **Number set** (`NS`) — performs a union, adding only elements not already in the set.
+- **Binary set** (`BS`) — performs a union; duplicates are detected by content equality.
 
-If the existing attribute and the provided value have mismatched types, `ADD` is silently ignored.
+If the existing attribute and the provided value have mismatched types, `ADD` is silently ignored (no error, no change).
 
 ### DELETE behavior
 

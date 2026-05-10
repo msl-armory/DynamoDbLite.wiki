@@ -2,7 +2,7 @@
 
 ## Overview
 
-Batch operations allow reading or writing multiple items in a single call, potentially across multiple tables. DynamoDbLite executes these atomically within a single SQLite transaction. See [Batch Operations](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html#WorkingWithItems.BatchOperations) in the AWS docs.
+Batch operations read or write multiple items in a single call, potentially across multiple tables. `BatchWriteItemAsync` runs in a single SQLite transaction (all-or-nothing). `BatchGetItemAsync` reads each key sequentially on a shared connection — items reflect the state at read time, not a single transactional snapshot. See [Batch Operations](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html) in the AWS docs.
 
 ## BatchGetItemAsync
 
@@ -83,8 +83,10 @@ var orders = response.Responses["Orders"];
 ### Parity Notes
 
 - `UnprocessedKeys` is always an empty dictionary — DynamoDbLite never partially fails
+- Throws `ResourceNotFoundException` if any requested table does not exist — the entire call is rejected before any reads occur
 - TTL-expired items are filtered out
 - `ConsistentRead` is accepted per table but has no effect — all reads use the same SQLite snapshot
+- `ProjectionExpression` is applied in memory after retrieval; all attributes are read from SQLite regardless of projection (no behavioral impact, only performance)
 - `ReturnConsumedCapacity` is accepted but ignored — the response never includes capacity data
 
 ## BatchWriteItemAsync
@@ -171,6 +173,7 @@ await client.BatchWriteItemAsync(new BatchWriteItemRequest
 ### Parity Notes
 
 - `UnprocessedItems` is always empty — no partial failures
+- Throws `ResourceNotFoundException` if any requested table does not exist — the entire batch is rejected before any writes occur
 - No `ConditionExpression` support on individual write requests (matches DynamoDB; use [Transactions](Transactions) for conditional writes)
 - Duplicate key detection happens before any writes — the entire batch is rejected if duplicates are found
 - `ReturnConsumedCapacity` is accepted but ignored — the response never includes capacity data

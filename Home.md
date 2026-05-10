@@ -9,7 +9,7 @@ A lightweight, in-process implementation of `IAmazonDynamoDB` backed by SQLite �
 - **No AWS credentials needed** — develop and test without internet connectivity
 - **Fast testing** — in-memory or file-based SQLite, no network round-trips
 - **Zero cost** — no DynamoDB provisioned capacity charges during development
-- **Drop-in replacement** — implements the full `IAmazonDynamoDB` interface
+- **Drop-in replacement** — implements the `IAmazonDynamoDB` interface (see [API Parity](API-Parity) for unsupported operations)
 
 ## Feature Summary
 
@@ -37,20 +37,24 @@ See [API Parity](API-Parity) for a detailed compatibility matrix.
 ```csharp
 using DynamoDbLite;
 
-// Default: in-memory database
+// Default: named shared-memory SQLite database (shared across instances in the same process)
 var client = new DynamoDbClient();
 
 // Or with a file-based database
 var client = new DynamoDbClient(new DynamoDbLiteOptions("Data Source=myapp.db"));
 ```
 
-For dependency injection, use the `DynamoDbLite.DependencyInjection` package:
+For dependency injection, use the `DynamoDbLite.DependencyInjection` package. Both an explicit options object and an `IConfiguration` section are supported:
 
 ```csharp
+// With explicit options
 services.AddDynamoDbLite(new DynamoDbLiteOptions("Data Source=myapp.db"));
+
+// Or bind from IConfiguration (default section name "DynamoDbLiteOptions")
+services.AddDynamoDbLite(builder.Configuration);
 ```
 
-See [Getting Started](Getting-Started) for full setup instructions including configuration-based DI registration.
+See [Getting Started](Getting-Started) for full setup details.
 
 ## API reference
 

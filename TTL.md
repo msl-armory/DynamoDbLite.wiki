@@ -20,7 +20,7 @@ await client.UpdateTimeToLiveAsync(new UpdateTimeToLiveRequest
 });
 ```
 
-When TTL is enabled, existing items are backfilled — DynamoDbLite scans all items and populates the internal `ttl_epoch` column from the specified attribute. Index entries are also backfilled.
+When TTL is enabled, DynamoDbLite scans all existing items, populates the internal `ttl_epoch` column from the specified attribute, and backfills the same epoch into every index table — all in the same call.
 
 ## Disabling TTL
 
@@ -73,7 +73,7 @@ Items where the TTL attribute is missing, not a number, or not parseable are tre
 
 All read operations automatically filter out expired items:
 
-- `GetItemAsync` — returns null for expired items
+- `GetItemAsync` — returns a response with an empty `Item` (same shape as a missing item)
 - `QueryAsync` / `ScanAsync` — excludes expired items from results
 - `BatchGetItemAsync` — excludes expired items
 - `TransactGetItemsAsync` — excludes expired items
@@ -91,7 +91,7 @@ The cleanup:
 
 ## Validation
 
-- `TimeToLiveSpecification.Enabled` must be explicitly `true` or `false` (null throws an error)
+- `TimeToLiveSpecification.Enabled` must be `true` or `false` — any other value (including `null`) throws `AmazonDynamoDBException`
 - Enabling TTL when already enabled throws `AmazonDynamoDBException`
 - Disabling TTL when already disabled throws `AmazonDynamoDBException`
 - `AttributeName` is required when enabling

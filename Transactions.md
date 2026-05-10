@@ -12,7 +12,7 @@ Executes up to 100 write actions atomically. All conditions are evaluated first;
 
 ```csharp
 Task<TransactWriteItemsResponse> TransactWriteItemsAsync(
-    TransactWriteItemsRequest request, CancellationToken ct = default)
+    TransactWriteItemsRequest request, CancellationToken cancellationToken = default)
 ```
 
 ### Parameters
@@ -142,7 +142,7 @@ new TransactWriteItem
 
 ### Idempotency (ClientRequestToken)
 
-If `ClientRequestToken` is provided, the response is cached for 10 minutes. Subsequent requests with the same token return the cached response without re-executing the transaction.
+If `ClientRequestToken` is provided, the response is cached for 10 minutes. Subsequent requests with the same token return the cached response without re-executing the transaction. The cache lives in process memory and is cleaned lazily — expired entries are evicted only when a later request with a `ClientRequestToken` arrives, not on a background timer.
 
 ```csharp
 await client.TransactWriteItemsAsync(new TransactWriteItemsRequest
@@ -154,6 +154,7 @@ await client.TransactWriteItemsAsync(new TransactWriteItemsRequest
 
 ### Constraints
 
+- Minimum 1 action per transaction — an empty `TransactItems` list throws `AmazonDynamoDBException`
 - Maximum 100 actions per transaction
 - Each item can appear in at most one action (enforced by table + PK + SK uniqueness)
 - Update actions require an `UpdateExpression`
@@ -166,7 +167,7 @@ Retrieves up to 100 items atomically from one or more tables.
 
 ```csharp
 Task<TransactGetItemsResponse> TransactGetItemsAsync(
-    TransactGetItemsRequest request, CancellationToken ct = default)
+    TransactGetItemsRequest request, CancellationToken cancellationToken = default)
 ```
 
 ### Parameters
@@ -224,12 +225,21 @@ var order = response.Responses[1].Item;
 
 Each `ItemResponse` in `Responses` contains an `Item` (the retrieved attributes) or null if the item doesn't exist.
 
+### Constraints
+
+- Minimum 1 `Get` action — an empty `TransactItems` list throws `AmazonDynamoDBException`
+- Maximum 100 `Get` actions per call
+
 ## Parity Notes
 
 - All conditions are evaluated atomically (single SQLite transaction)
 - `ClientRequestToken` idempotency uses an in-memory cache with 10-minute TTL (not persisted across restarts)
 - No `ReturnConsumedCapacity` support (consumed capacity is not tracked)
 - Index maintenance happens within the same transaction
+
+## Not supported
+
+`ExecuteStatementAsync`, `BatchExecuteStatementAsync`, and `ExecuteTransactionAsync` (PartiQL) throw `NotSupportedException`. PartiQL is out of scope for this emulator.
 
 ## Next Steps
 

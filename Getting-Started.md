@@ -1,10 +1,17 @@
 # Getting Started
 
+DynamoDbLite is an in-process `IAmazonDynamoDB` backed by SQLite — use it as a drop-in replacement for DynamoDB in tests, local development, and offline-capable apps. This page walks through installation, DI registration, direct construction, and a minimal working example.
+
 Built against [AWSSDK.DynamoDBv2](https://www.nuget.org/packages/AWSSDK.DynamoDBv2) v4 on .NET 10. See the [AWS DynamoDB Developer Guide](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/) for DynamoDB concepts.
+
+## Prerequisites
+
+- .NET 10 SDK
+- Source reference — NuGet packages are not yet published
 
 ## Installation
 
-Add a project reference to DynamoDbLite (NuGet packages are not yet published):
+Add a project reference to DynamoDbLite:
 
 ```xml
 <ProjectReference Include="..\DynamoDbLite\DynamoDbLite.csproj" />
@@ -31,7 +38,12 @@ Register DynamoDbLite with your DI container using `AddDynamoDbLite()`. The clie
 using DynamoDbLite.DependencyInjection;
 
 builder.Services.AddDynamoDbLite(builder.Configuration);
+
+// Or with a custom section name
+builder.Services.AddDynamoDbLite(builder.Configuration, "MyCustomSection");
 ```
+
+The configuration section name defaults to `"DynamoDbLiteOptions"`. Pass a second argument to use a different section.
 
 **With explicit options:**
 
@@ -59,16 +71,16 @@ var client = new DynamoDbClient(new DynamoDbLiteOptions(
     "Data Source=myapp.db"));
 ```
 
-`DynamoDbClient` implements `IDisposable` — dispose it when done, or let the DI container manage its lifetime.
+`DynamoDbClient` implements `IDisposable` but **not** `IAsyncDisposable` — use `using var`, not `await using`. Or let the DI container manage its lifetime.
 
 ## Storage Modes
 
 | Mode | Connection String | Use Case |
 |---|---|---|
-| **In-Memory** | `Data Source=MyDb;Mode=Memory;Cache=Shared` | Unit tests, development |
+| **In-Memory** | `Data Source=DynamoDbLite;Mode=Memory;Cache=Shared` | Unit tests, development |
 | **File-Based** | `Data Source=myapp.db` | Persistent storage, mobile apps |
 
-The mode is auto-detected from the connection string: if it contains `:memory:` or `Mode=Memory`, an in-memory store is used; otherwise, a file-based store with WAL mode is created.
+The mode is auto-detected from the connection string: if it contains `:memory:` or `Mode=Memory`, an in-memory store is used; otherwise, a file-based store is created. File-based stores enable WAL (write-ahead logging) mode automatically.
 
 ## Minimal Working Example
 
@@ -93,6 +105,7 @@ await client.CreateTableAsync(new CreateTableRequest
     ],
     ProvisionedThroughput = new ProvisionedThroughput
     {
+        // Accepted for API compatibility but not enforced — DynamoDbLite has no capacity limits.
         ReadCapacityUnits = 5,
         WriteCapacityUnits = 5
     }
@@ -131,10 +144,11 @@ Console.WriteLine(response.Item["Name"].S); // "Alice"
 |---|---|---|---|
 | `ConnectionString` | `string` | `"Data Source=DynamoDbLite;Mode=Memory;Cache=Shared"` | SQLite connection string |
 
-The connection string follows [Microsoft.Data.Sqlite connection string format](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/connection-strings).
+The connection string follows [Microsoft.Data.Sqlite connection string format](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/connection-strings), but is normalized before use: `Pooling=true`, `Mode=ReadWriteCreate`, and `ForeignKeys=true` are forced. Specifying these in your connection string has no effect.
 
 ## Next Steps
 
 - [Table Operations](Table-Operations) — creating and managing tables
 - [Item Operations](Item-Operations) — reading and writing data
+- [Query and Scan](Query-and-Scan) — filtering and scanning items
 - [Secondary Indexes](Secondary-Indexes) — adding GSIs and LSIs

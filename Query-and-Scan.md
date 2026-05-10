@@ -40,7 +40,9 @@ The partition key must use equality (`=`). The sort key supports:
 | `>` | `SK > :val` |
 | `>=` | `SK >= :val` |
 | `BETWEEN ... AND ...` | `SK BETWEEN :low AND :high` |
-| `begins_with(SK, :prefix)` | `begins_with(SK, :prefix)` |
+| `begins_with` | `begins_with(SK, :prefix)` |
+
+`begins_with` applies only to string sort keys (`S`). Numeric sort keys (`N`) do not support `begins_with`.
 
 ### Example
 
@@ -88,7 +90,7 @@ do
 
 | Field | Description |
 |---|---|
-| `Items` | List of matching items (empty if `Select.COUNT`) |
+| `Items` | List of matching items (**null** when `Select.COUNT` — guard with a null check) |
 | `Count` | Number of items after filtering |
 | `ScannedCount` | Number of items evaluated before filtering |
 | `LastEvaluatedKey` | Key to resume pagination (null if no more results) |
@@ -99,7 +101,7 @@ Sort keys with `ScalarAttributeType.N` (number) are ordered numerically, not lex
 
 ### Select.COUNT
 
-When `Select = Select.COUNT`, the response contains `Count` and `ScannedCount` but `Items` is empty:
+When `Select = Select.COUNT`, the response contains `Count` and `ScannedCount` but `Items` is `null` (not an empty list — guard with a null check before iterating):
 
 ```csharp
 var response = await client.QueryAsync(new QueryRequest
@@ -206,7 +208,9 @@ DynamoDbLite supports the legacy [`KeyConditions`](https://docs.aws.amazon.com/a
 
 ### Supported Legacy Comparison Operators
 
-`EQ`, `NE`, `LT`, `LE`, `GT`, `GE`, `BEGINS_WITH`, `CONTAINS`, `BETWEEN`, `NOT_NULL`, `NULL`
+For `QueryFilter` and `ScanFilter`: `EQ`, `NE`, `LT`, `LE`, `GT`, `GE`, `BEGINS_WITH`, `CONTAINS`, `BETWEEN`, `NOT_NULL`, `NULL`.
+
+For `KeyConditions` only `EQ`, `LT`, `LE`, `GT`, `GE`, `BEGINS_WITH`, and `BETWEEN` are valid (matching DynamoDB constraints — `NE` and the rest are filter-only operators).
 
 ## Parity Notes
 
@@ -215,3 +219,4 @@ DynamoDbLite supports the legacy [`KeyConditions`](https://docs.aws.amazon.com/a
 - No parallel scan segments (`TotalSegments` / `Segment` not supported)
 - `Limit` applies before `FilterExpression` (matches DynamoDB behavior)
 - TTL-expired items are automatically filtered out of results
+- `LastEvaluatedKey` is returned whenever the number of evaluated items equals `Limit`, including on the final page. Loop callers should expect an empty `Items` on the next call when this happens.

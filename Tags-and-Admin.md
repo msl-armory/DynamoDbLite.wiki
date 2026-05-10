@@ -34,7 +34,7 @@ await client.UntagResourceAsync(new UntagResourceRequest
 
 ### ListTagsOfResourceAsync
 
-Lists all tags on a table.
+Lists all tags on a table. All tags are returned in a single response — the `NextToken` pagination field present in the real DynamoDB API is not implemented.
 
 ```csharp
 var response = await client.ListTagsOfResourceAsync(new ListTagsOfResourceRequest
@@ -112,7 +112,7 @@ var endpoint = client.DetermineServiceOperationEndpoint(request);
 
 ## Export & Import
 
-DynamoDbLite supports local file-based export and import in `DYNAMODB_JSON` format. These operations execute in the background and return immediately with `IN_PROGRESS` status.
+DynamoDbLite supports local file-based export and import in `DYNAMODB_JSON` format. Export runs entirely in the background and returns `IN_PROGRESS` immediately. Import creates the destination table synchronously, then loads items in the background — the table exists by the time the response arrives.
 
 ### ExportTableToPointInTimeAsync
 
@@ -141,6 +141,8 @@ Console.WriteLine(response.ExportDescription.ExportStatus); // IN_PROGRESS
     00000001.json
     ...
 ```
+
+If `S3Prefix` is omitted, the prefix segment is dropped — the layout becomes `{s3Bucket}/AWSDynamoDB/{exportId}/`.
 
 Each data file contains one JSON object per line: `{"Item":{...dynamodb json...}}`
 

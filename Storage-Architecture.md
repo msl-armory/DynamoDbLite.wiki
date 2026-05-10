@@ -9,7 +9,7 @@ DynamoDbLite stores all data in SQLite, using Dapper for data access. The librar
 ### `tables` — Table Metadata
 
 ```sql
-CREATE TABLE tables (
+CREATE TABLE IF NOT EXISTS tables (
     table_name                      TEXT NOT NULL PRIMARY KEY,
     key_schema_json                 TEXT NOT NULL,
     attribute_definitions_json       TEXT NOT NULL,
@@ -23,12 +23,12 @@ CREATE TABLE tables (
 );
 ```
 
-Table metadata (key schema, attribute definitions, indexes) is stored as JSON. Item count and size are updated on every write.
+Table metadata (key schema, attribute definitions, indexes) is stored as JSON. Item count and `table_size_bytes` are updated on every write — `table_size_bytes` is the sum of `item_json` byte lengths and does not match DynamoDB's item-size accounting.
 
 ### `items` — DynamoDB Items
 
 ```sql
-CREATE TABLE items (
+CREATE TABLE IF NOT EXISTS items (
     table_name  TEXT NOT NULL,
     pk          TEXT NOT NULL,
     sk          TEXT NOT NULL DEFAULT '',
@@ -42,18 +42,18 @@ CREATE TABLE items (
 | Column | Description |
 |---|---|
 | `table_name` | Which DynamoDB table this item belongs to |
-| `pk` | Partition key value (string representation) |
+| `pk` | Partition key value as a string. Binary (`B`) keys are stored as Base64. |
 | `sk` | Sort key value (empty string if no sort key) |
 | `sk_num` | Numeric sort key for proper numeric ordering (NULL for string sort keys) |
 | `ttl_epoch` | Unix epoch for TTL expiration (NULL if no TTL) |
 | `item_json` | Full item serialized as DynamoDB JSON |
 
-All DynamoDB tables share a single `items` SQLite table, partitioned by `table_name`.
+All DynamoDB tables share a single `items` SQLite table, partitioned by `table_name`. The `ttl_epoch` column is added via `ALTER TABLE` on startup if missing, supporting databases created before TTL was introduced.
 
 ### `ttl_config` — TTL Settings
 
 ```sql
-CREATE TABLE ttl_config (
+CREATE TABLE IF NOT EXISTS ttl_config (
     table_name      TEXT PRIMARY KEY,
     attribute_name  TEXT NOT NULL
 );
@@ -62,7 +62,7 @@ CREATE TABLE ttl_config (
 ### `table_tags` — Resource Tags
 
 ```sql
-CREATE TABLE table_tags (
+CREATE TABLE IF NOT EXISTS table_tags (
     table_name  TEXT NOT NULL,
     tag_key     TEXT NOT NULL,
     tag_value   TEXT NOT NULL DEFAULT '',
@@ -75,7 +75,7 @@ CREATE TABLE table_tags (
 Each secondary index (GSI or LSI) gets its own SQLite table:
 
 ```sql
-CREATE TABLE "idx_{tableName}_{indexName}" (
+CREATE TABLE IF NOT EXISTS "idx_{tableName}_{indexName}" (
     pk          TEXT NOT NULL,
     sk          TEXT NOT NULL DEFAULT '',
     sk_num      REAL,
@@ -92,7 +92,7 @@ The composite primary key `(pk, sk, table_pk, table_sk)` allows multiple base ta
 ### `exports` / `imports` — Export and Import Tracking
 
 ```sql
-CREATE TABLE exports (
+CREATE TABLE IF NOT EXISTS exports (
     export_arn      TEXT PRIMARY KEY,
     table_name      TEXT NOT NULL,
     status          TEXT NOT NULL DEFAULT 'IN_PROGRESS',
@@ -109,7 +109,7 @@ CREATE TABLE exports (
     client_token    TEXT
 );
 
-CREATE TABLE imports (
+CREATE TABLE IF NOT EXISTS imports (
     import_arn          TEXT PRIMARY KEY,
     table_name          TEXT NOT NULL,
     status              TEXT NOT NULL DEFAULT 'IN_PROGRESS',
@@ -132,24 +132,25 @@ CREATE TABLE imports (
 
 ## Storage Implementations
 
+All store connections share the same connection-string normalization: `Pooling=true`, `Mode=ReadWriteCreate`, and `ForeignKeys=true` are applied via `SqliteConnectionStringBuilder` regardless of what the caller supplies.
+
 ### InMemorySqliteStore
 
 - **Connection string**: contains `:memory:` or `Mode=Memory`
-- **Concurrency**: `AsyncReaderWriterLock` (Stephen Toub pattern) — multiple concurrent readers, exclusive writer
+- **Concurrency**: `AsyncReaderWriterLock` (built on two `SemaphoreSlim`s) — multiple concurrent readers, exclusive writer
 - **Sentinel connection**: a persistent connection is held open to keep the in-memory database alive for the lifetime of the store
 - **Best for**: unit tests, development
 
 ```csharp
 var client = new DynamoDbClient(); // defaults to in-memory
 var client = new DynamoDbClient(new DynamoDbLiteOptions(
-    "Data Source=MyDb;Mode=Memory;Cache=Shared"));
+    "Data Source=DynamoDbLite;Mode=Memory;Cache=Shared"));
 ```
 
 ### FileSqliteStore
 
 - **Connection string**: any non-memory connection string
-- **Concurrency**: SQLite WAL mode — concurrent reads and writes at the database level
-- **No additional locking**: WAL mode handles concurrency natively
+- **Concurrency**: SQLite WAL mode — concurrent reads and writes at the SQLite level; no application-level lock
 - **Best for**: persistent storage, mobile apps, integration tests
 
 ```csharp
