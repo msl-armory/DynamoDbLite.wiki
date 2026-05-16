@@ -20,7 +20,7 @@ Task<TransactWriteItemsResponse> TransactWriteItemsAsync(
 - **TransactItems** (required) — list of 1-100 actions
 - **ClientRequestToken** — idempotency token (10-minute cache TTL)
 
-### Action Types
+### Action types
 
 Each `TransactWriteItem` contains exactly one action:
 
@@ -92,7 +92,7 @@ await client.TransactWriteItemsAsync(new TransactWriteItemsRequest
 });
 ```
 
-### Execution Phases
+### Execution phases
 
 1. **Validation** — verify table existence, key schemas, item uniqueness
 2. **Pre-read** — load existing items for condition evaluation and updates
@@ -100,7 +100,7 @@ await client.TransactWriteItemsAsync(new TransactWriteItemsRequest
 4. **Update expression application** — apply UpdateExpressions to produce new items
 5. **Write** — execute all puts/deletes in a single SQLite transaction
 
-### Error Handling
+### Error handling
 
 If any condition fails, a `TransactionCanceledException` is thrown with per-action details:
 
@@ -230,7 +230,7 @@ Each `ItemResponse` in `Responses` contains an `Item` (the retrieved attributes)
 - Minimum 1 `Get` action — an empty `TransactItems` list throws `AmazonDynamoDBException`
 - Maximum 100 `Get` actions per call
 
-## Parity Notes
+## Parity notes
 
 - All conditions are evaluated atomically (single SQLite transaction)
 - `ClientRequestToken` idempotency uses an in-memory cache with 10-minute TTL (not persisted across restarts)
@@ -241,6 +241,6 @@ Each `ItemResponse` in `Responses` contains an `Item` (the retrieved attributes)
 
 `ExecuteStatementAsync`, `BatchExecuteStatementAsync`, and `ExecuteTransactionAsync` (PartiQL) throw `NotSupportedException`. PartiQL is out of scope for this emulator.
 
-## Next Steps
+## Next steps
 
 - [API Parity](API-Parity) — full compatibility matrix and behavioral differences

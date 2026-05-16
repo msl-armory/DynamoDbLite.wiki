@@ -80,7 +80,7 @@ var orders = response.Responses["Orders"];
 | `Responses` | Dictionary of table name to list of items |
 | `UnprocessedKeys` | Always empty (DynamoDbLite processes all keys) |
 
-### Parity Notes
+### Parity notes
 
 - `UnprocessedKeys` is always an empty dictionary — DynamoDbLite never partially fails
 - Throws `ResourceNotFoundException` if any requested table does not exist — the entire call is rejected before any reads occur
@@ -170,7 +170,7 @@ await client.BatchWriteItemAsync(new BatchWriteItemRequest
 - TTL epochs are computed for put operations if TTL is enabled
 - Table statistics (item count, size) are updated per affected table
 
-### Parity Notes
+### Parity notes
 
 - `UnprocessedItems` is always empty — no partial failures
 - Throws `ResourceNotFoundException` if any requested table does not exist — the entire batch is rejected before any writes occur
@@ -178,6 +178,6 @@ await client.BatchWriteItemAsync(new BatchWriteItemRequest
 - Duplicate key detection happens before any writes — the entire batch is rejected if duplicates are found
 - `ReturnConsumedCapacity` is accepted but ignored — the response never includes capacity data
 
-## Next Steps
+## Next steps
 
 - [Transactions](Transactions) — all-or-nothing multi-item operations with conditions

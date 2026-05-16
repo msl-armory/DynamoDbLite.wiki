@@ -28,6 +28,7 @@ Expression string → DynamoDbTokenizer → Parser → AST → Evaluator/SQL Bui
 |---|---|---|
 | `DynamoDbTokenizer` | `Expressions/DynamoDbTokenizer.cs` | Tokenizes expression strings; reclassifies keywords |
 | `DynamoDbToken` | `Expressions/DynamoDbToken.cs` | Token type enum (identifier, number, string, operators, keywords) |
+| `DynamoDbReservedWords` | `Expressions/DynamoDbReservedWords.cs` | Reserved-word set the tokenizer consults during keyword reclassification |
 | `Ast` | `Expressions/Ast.cs` | AST record types for all expression nodes |
 | `ConditionExpressionParser` | `Expressions/ConditionExpressionParser.cs` | Parses ConditionExpression into AST |
 | `ConditionExpressionEvaluator` | `Expressions/ConditionExpressionEvaluator.cs` | Evaluates condition AST against an item |

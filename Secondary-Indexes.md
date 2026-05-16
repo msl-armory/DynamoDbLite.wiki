@@ -4,11 +4,11 @@
 
 DynamoDbLite supports both Global Secondary Indexes (GSI) and Local Secondary Indexes (LSI). Each index is stored as a separate SQLite table and is automatically maintained on every write operation. See [Secondary Indexes](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html) in the AWS docs.
 
-## Global Secondary Indexes (GSI)
+## Global secondary indexes (GSI)
 
 A GSI has a partition key (and optional sort key) that can differ from the table's primary key.
 
-### Creating at Table Creation
+### Creating at table creation
 
 ```csharp
 await client.CreateTableAsync(new CreateTableRequest
@@ -93,13 +93,13 @@ await client.UpdateTableAsync(new UpdateTableRequest
 });
 ```
 
-### GSI Constraints
+### GSI constraints
 
 - Maximum 5 GSIs per table
 - ConsistentRead is not supported on GSIs (throws `AmazonDynamoDBException`)
 - Index names must be unique within a table
 
-## Local Secondary Indexes (LSI)
+## Local secondary indexes (LSI)
 
 An LSI shares the table's partition key but has a different sort key. LSIs can only be created at table creation time.
 
@@ -139,14 +139,14 @@ await client.CreateTableAsync(new CreateTableRequest
 });
 ```
 
-### LSI Constraints
+### LSI constraints
 
 - Maximum 5 LSIs per table
 - Must share the table's partition key
 - Can only be created at table creation time (cannot be added later)
 - `ConsistentRead` is accepted on LSI queries (unlike GSI, where it throws)
 
-## Projection Types
+## Projection types
 
 Each index has a projection type that controls which attributes are stored in the index:
 
@@ -156,7 +156,7 @@ Each index has a projection type that controls which attributes are stored in th
 | `KEYS_ONLY` | Only the table and index key attributes |
 | `INCLUDE` | Keys plus specified non-key attributes |
 
-### INCLUDE Example
+### INCLUDE example
 
 ```csharp
 new GlobalSecondaryIndex
@@ -193,7 +193,7 @@ var response = await client.QueryAsync(new QueryRequest
 });
 ```
 
-## Querying an Index
+## Querying an index
 
 ```csharp
 var response = await client.QueryAsync(new QueryRequest
@@ -208,7 +208,7 @@ var response = await client.QueryAsync(new QueryRequest
 });
 ```
 
-## Scanning an Index
+## Scanning an index
 
 ```csharp
 var response = await client.ScanAsync(new ScanRequest
@@ -223,7 +223,7 @@ var response = await client.ScanAsync(new ScanRequest
 });
 ```
 
-## Sparse Indexes
+## Sparse indexes
 
 Items that don't have the index's key attributes are excluded from the index. This is consistent with DynamoDB behavior:
 
@@ -238,7 +238,7 @@ await client.PutItemAsync("Users", new Dictionary<string, AttributeValue>
 });
 ```
 
-## Index Maintenance
+## Index maintenance
 
 Indexes are automatically updated on every write operation:
 
@@ -248,7 +248,7 @@ Indexes are automatically updated on every write operation:
 - **BatchWriteItem** — maintains indexes for all puts and deletes
 - **TransactWriteItems** — maintains indexes within the same transaction
 
-## Storage Model
+## Storage model
 
 Each index is stored as a separate SQLite table named `idx_{tableName}_{indexName}` with columns:
 
@@ -264,7 +264,7 @@ Each index is stored as a separate SQLite table named `idx_{tableName}_{indexNam
 
 The composite primary key is `(pk, sk, table_pk, table_sk)`, which lets multiple base-table items share the same index key (typical of GSI fan-out). The DynamoDB table name is encoded into the SQLite table name itself, so no separate `table_name` column is needed.
 
-## Parity Notes
+## Parity notes
 
 - Index creation via `UpdateTable` is synchronous (no `CREATING` status phase)
 - Backfill happens immediately and synchronously
@@ -272,6 +272,6 @@ The composite primary key is `(pk, sk, table_pk, table_sk)`, which lets multiple
 - LSIs cannot be added after table creation (matches DynamoDB)
 - Index provisioned throughput is stored but not enforced
 
-## Next Steps
+## Next steps
 
 - [Query and Scan](Query-and-Scan) — querying and scanning indexes

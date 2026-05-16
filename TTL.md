@@ -38,7 +38,7 @@ await client.UpdateTimeToLiveAsync(new UpdateTimeToLiveRequest
 
 When disabled, all `ttl_epoch` values are cleared to NULL (items are no longer filtered by TTL).
 
-## Checking TTL Status
+## Checking TTL status
 
 ```csharp
 var response = await client.DescribeTimeToLiveAsync("Sessions");
@@ -54,7 +54,7 @@ Task<DescribeTimeToLiveResponse> DescribeTimeToLiveAsync(DescribeTimeToLiveReque
 Task<UpdateTimeToLiveResponse> UpdateTimeToLiveAsync(UpdateTimeToLiveRequest request, CancellationToken ct = default)
 ```
 
-## TTL Attribute Format
+## TTL attribute format
 
 The TTL attribute must be a number (`N`) attribute containing a Unix epoch timestamp in **seconds**:
 
@@ -69,7 +69,7 @@ await client.PutItemAsync("Sessions", new Dictionary<string, AttributeValue>
 
 Items where the TTL attribute is missing, not a number, or not parseable are treated as having no TTL (they never expire).
 
-## Read-Time Filtering
+## Read-time filtering
 
 All read operations automatically filter out expired items:
 
@@ -80,7 +80,7 @@ All read operations automatically filter out expired items:
 
 The filter is unconditional: `(ttl_epoch IS NULL OR ttl_epoch >= @nowEpoch)`. Items without a TTL epoch (NULL) are always included.
 
-## Background Cleanup
+## Background cleanup
 
 After read operations, DynamoDbLite triggers a fire-and-forget background task to physically delete expired items. This cleanup is throttled to at most once every 30 seconds per table.
 
@@ -96,7 +96,7 @@ The cleanup:
 - Disabling TTL when already disabled throws `AmazonDynamoDBException`
 - `AttributeName` is required when enabling
 
-## Parity Notes
+## Parity notes
 
 | Behavior | DynamoDB | DynamoDbLite |
 |---|---|---|
@@ -106,7 +106,7 @@ The cleanup:
 | Backfill on enable | Not applicable | Scans all items and populates `ttl_epoch` |
 | DynamoDB Streams | Emits deletion events | Not supported (no streams) |
 
-## Next Steps
+## Next steps
 
 - [Tags and Admin](Tags-and-Admin) — resource tagging, endpoints, export/import
 - [API Parity](API-Parity) — full compatibility matrix

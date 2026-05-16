@@ -14,82 +14,68 @@ Built against [AWSSDK.DynamoDBv2](https://www.nuget.org/packages/AWSSDK.DynamoDB
 Add a project reference to DynamoDbLite:
 
 ```xml
-<ProjectReference Include="..\DynamoDbLite\DynamoDbLite.csproj" />
-<ProjectReference Include="..\DynamoDbLite.DependencyInjection\DynamoDbLite.DependencyInjection.csproj" /> <!-- optional, for DI registration -->
+<ProjectReference Include="..\DynamoDbLite\src\DynamoDbLite\DynamoDbLite.csproj" />
 ```
+
+The DI extension (`AddDynamoDbLite`) ships in the same project — no separate package. Once published, the package is available on NuGet as `MSL.DynamoDbLite`.
 
 ## Setup
 
-### Option 1: Dependency Injection
-
-Register DynamoDbLite with your DI container using `AddDynamoDbLite()`. The client is registered as a singleton `IAmazonDynamoDB`.
-
-**From configuration (appsettings.json):**
-
-```json
-{
-  "DynamoDbLiteOptions": {
-    "ConnectionString": "Data Source=DynamoDbLite;Mode=Memory;Cache=Shared"
-  }
-}
-```
-
-```csharp
-using DynamoDbLite.DependencyInjection;
-
-builder.Services.AddDynamoDbLite(builder.Configuration);
-
-// Or with a custom section name
-builder.Services.AddDynamoDbLite(builder.Configuration, "MyCustomSection");
-```
-
-The configuration section name defaults to `"DynamoDbLiteOptions"`. Pass a second argument to use a different section.
-
-**With explicit options:**
-
-```csharp
-builder.Services.AddDynamoDbLite(new DynamoDbLiteOptions(
-    "Data Source=myapp.db"));
-```
-
-The `AddDynamoDbLite` method uses `TryAddSingleton`, so it won't overwrite an existing `IAmazonDynamoDB` registration.
-
-### Option 2: Direct Instantiation
+### Option 1: Dependency injection
 
 ```csharp
 using DynamoDbLite;
 
-// In-memory (default)
-var client = new DynamoDbClient();
-
-// In-memory with explicit connection string
-var client = new DynamoDbClient(new DynamoDbLiteOptions(
-    "Data Source=DynamoDbLite;Mode=Memory;Cache=Shared"));
-
-// File-based (persistent)
-var client = new DynamoDbClient(new DynamoDbLiteOptions(
-    "Data Source=myapp.db"));
+builder.Services.AddDynamoDbLite(o =>
+    o.WithConnectionString("Data Source=myapp.db"));
 ```
 
-`DynamoDbClient` implements `IDisposable` but **not** `IAsyncDisposable` — use `using var`, not `await using`. Or let the DI container manage its lifetime.
+`AddDynamoDbLite` registers `IAmazonDynamoDB` as a singleton via `TryAddSingleton`. See [DI and Configuration](DI-and-Configuration) for the validation surface, exception types, eager-validation behavior, and notes on `IConfiguration` binding.
 
-## Storage Modes
+### Option 2: Direct instantiation
+
+```csharp
+using DynamoDbLite;
+
+// File-based (persistent)
+using var fileClient = new DynamoDbClient(new DynamoDbLiteOptions(
+    "Data Source=myapp.db"));
+
+// In-memory
+using var memoryClient = new DynamoDbClient(new DynamoDbLiteOptions(
+    $"Data Source=app_{Guid.NewGuid():N};Mode=Memory;Cache=Shared"));
+```
+
+`DynamoDbLiteOptions.ConnectionString` is required — there is no default. `DynamoDbClient` implements `IDisposable` but **not** `IAsyncDisposable` — use `using var`, not `await using`. Or let the DI container manage its lifetime.
+
+## Storage modes
 
 | Mode | Connection String | Use Case |
 |---|---|---|
-| **In-Memory** | `Data Source=DynamoDbLite;Mode=Memory;Cache=Shared` | Unit tests, development |
+| **In-Memory** | `Data Source=<unique-name>;Mode=Memory;Cache=Shared` | Unit tests, development |
 | **File-Based** | `Data Source=myapp.db` | Persistent storage, mobile apps |
 
-The mode is auto-detected from the connection string: if it contains `:memory:` or `Mode=Memory`, an in-memory store is used; otherwise, a file-based store is created. File-based stores enable WAL (write-ahead logging) mode automatically.
+The mode is auto-detected from the connection string: `:memory:` or `Mode=Memory` selects an in-memory store; otherwise a file-based store is created. File-based stores opt into WAL (write-ahead logging) mode by setting `UseWriteAheadLog = true` on `DynamoDbLiteOptions` (or calling `WithWriteAheadLog()` on the builder). WAL is off by default; see [DI and Configuration](DI-and-Configuration#withwriteaheadlog) for the contract.
 
-## Minimal Working Example
+### In-memory: name your database
+
+The `Data Source` name keys SQLite's shared cache. Two clients in the same process with the same name share one in-memory database — useful when intentional, hazardous when not. For test isolation, suffix the name with a unique value:
+
+```csharp
+$"Data Source=app_{Guid.NewGuid():N};Mode=Memory;Cache=Shared"
+```
+
+`Cache=Shared` is required for in-memory mode — the library opens a fresh connection per operation and would otherwise see an empty database on every call.
+
+## Minimal working example
 
 ```csharp
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.Model;
 using DynamoDbLite;
 
-using var client = new DynamoDbClient();
+using var client = new DynamoDbClient(new DynamoDbLiteOptions(
+    $"Data Source=app_{Guid.NewGuid():N};Mode=Memory;Cache=Shared"));
 
 // Create a table
 await client.CreateTableAsync(new CreateTableRequest
@@ -136,17 +122,18 @@ var response = await client.GetItemAsync(new GetItemRequest
 Console.WriteLine(response.Item["Name"].S); // "Alice"
 ```
 
-## Configuration Reference
+## Configuration reference
 
-`DynamoDbLiteOptions` is a positional record with a single property:
+`DynamoDbLiteOptions` is a positional record with one required parameter and one optional flag:
 
-| Property | Type | Default | Description |
-|---|---|---|---|
-| `ConnectionString` | `string` | `"Data Source=DynamoDbLite;Mode=Memory;Cache=Shared"` | SQLite connection string |
+| Property | Type | Description |
+|---|---|---|
+| `ConnectionString` | `string` | SQLite connection string. Required — see [Storage Modes](#storage-modes) for the in-memory and file-based forms. |
+| `UseWriteAheadLog` | `bool` | Defaults to `false`. Set to `true` to enable SQLite WAL on file-backed stores. No effect on in-memory stores. See [DI and Configuration](DI-and-Configuration#withwriteaheadlog) for the full contract. |
 
 The connection string follows [Microsoft.Data.Sqlite connection string format](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/connection-strings), but is normalized before use: `Pooling=true`, `Mode=ReadWriteCreate`, and `ForeignKeys=true` are forced. Specifying these in your connection string has no effect.
 
-## Next Steps
+## Next steps
 
 - [Table Operations](Table-Operations) — creating and managing tables
 - [Item Operations](Item-Operations) — reading and writing data

@@ -63,7 +63,7 @@ await client.CreateTableAsync(new CreateTableRequest
 - Duplicate table names throw `ResourceInUseException`
 - GSI limit: 5 per table; LSI limit: 5 per table
 
-### Parity Notes
+### Parity notes
 
 - Table status is immediately `ACTIVE` (no `CREATING` phase)
 - Provisioned throughput is stored but not enforced (no throttling)
@@ -118,7 +118,7 @@ Console.WriteLine(description.TableSizeBytes);   // sum of item_json lengths
 Console.WriteLine(description.TableArn);         // arn:aws:dynamodb:local:000000000000:table/Orders
 ```
 
-### Returned Fields
+### Returned fields
 
 | Field | Description |
 |---|---|
@@ -134,7 +134,7 @@ Console.WriteLine(description.TableArn);         // arn:aws:dynamodb:local:00000
 | `GlobalSecondaryIndexes` | GSI descriptions (if any) |
 | `LocalSecondaryIndexes` | LSI descriptions (if any) |
 
-### Parity Notes
+### Parity notes
 
 - `ItemCount` and `TableSizeBytes` are exact (DynamoDB updates these approximately every 6 hours)
 - `TableArn` uses a local format with account `000000000000`
@@ -169,7 +169,7 @@ while (page.LastEvaluatedTableName is not null)
 }
 ```
 
-### Parity Notes
+### Parity notes
 
 - Default limit is 100 (matches DynamoDB)
 - Tables are returned in alphabetical order
@@ -237,13 +237,13 @@ await client.UpdateTableAsync(new UpdateTableRequest
 - **GSI Delete**: drops the index table and updates metadata
 - **Throughput Update**: accepted but has no effect (no throttling)
 
-### Parity Notes
+### Parity notes
 
 - GSI creation is synchronous (no `CREATING` status transition)
 - Backfill happens immediately within the same call
 - LSIs cannot be added after table creation (matches DynamoDB)
 
-## Next Steps
+## Next steps
 
 - [Item Operations](Item-Operations) — reading and writing data
 - [Secondary Indexes](Secondary-Indexes) — adding GSIs and LSIs

@@ -62,7 +62,7 @@ await client.CreateTableAsync(new CreateTableRequest
 });
 ```
 
-### ARN Format
+### ARN format
 
 DynamoDbLite uses the format `arn:aws:dynamodb:local:000000000000:table/{tableName}`. The table name is extracted from the last segment after `/`.
 
@@ -77,7 +77,7 @@ DynamoDbLite uses the format `arn:aws:dynamodb:local:000000000000:table/{tableNa
 
 Tags are automatically deleted when a table is deleted.
 
-## Endpoints & Limits
+## Endpoints & limits
 
 ### DescribeEndpointsAsync
 
@@ -110,7 +110,7 @@ var endpoint = client.DetermineServiceOperationEndpoint(request);
 // endpoint.URL = "http://dynamodb.localhost"
 ```
 
-## Export & Import
+## Export & import
 
 DynamoDbLite supports local file-based export and import in `DYNAMODB_JSON` format. Export runs entirely in the background and returns `IN_PROGRESS` immediately. Import creates the destination table synchronously, then loads items in the background — the table exists by the time the response arrives.
 
@@ -142,7 +142,7 @@ Console.WriteLine(response.ExportDescription.ExportStatus); // IN_PROGRESS
     ...
 ```
 
-If `S3Prefix` is omitted, the prefix segment is dropped — the layout becomes `{s3Bucket}/AWSDynamoDB/{exportId}/`.
+If `S3Prefix` is omitted or empty, the layout becomes `{s3Bucket}/AWSDynamoDB/{exportId}/`.
 
 Each data file contains one JSON object per line: `{"Item":{...dynamodb json...}}`
 
@@ -215,7 +215,7 @@ Console.WriteLine(status.ImportTableDescription.ImportStatus);
 Console.WriteLine(status.ImportTableDescription.ImportedItemCount);
 ```
 
-### Export/Import Parity Notes
+### Export/import parity notes
 
 - Files are written to and read from the **local filesystem** (not S3)
 - Only `DYNAMODB_JSON` format is supported (ION is not implemented)
@@ -223,7 +223,7 @@ Console.WriteLine(status.ImportTableDescription.ImportedItemCount);
 - Export runs as a background task; use `DescribeExportAsync` to poll for completion
 - Import creates the table synchronously, then imports items in the background
 
-## Next Steps
+## Next steps
 
 - [Storage Architecture](Storage-Architecture) — SQLite schema, concurrency, expression engine
 - [API Parity](API-Parity) — full compatibility matrix

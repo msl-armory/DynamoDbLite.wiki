@@ -28,7 +28,7 @@ Task<QueryResponse> QueryAsync(QueryRequest request, CancellationToken ct = defa
 - **Select** — `ALL_ATTRIBUTES` (default), `COUNT`, or `ALL_PROJECTED_ATTRIBUTES`
 - **ConsistentRead** — accepted but has no effect on table queries (always consistent). Throws `AmazonDynamoDBException` when set to `true` on a GSI query.
 
-### KeyConditionExpression Operators
+### KeyConditionExpression operators
 
 The partition key must use equality (`=`). The sort key supports:
 
@@ -86,7 +86,7 @@ do
 } while (response.LastEvaluatedKey is { Count: > 0 });
 ```
 
-### Response Fields
+### Response fields
 
 | Field | Description |
 |---|---|
@@ -95,7 +95,7 @@ do
 | `ScannedCount` | Number of items evaluated before filtering |
 | `LastEvaluatedKey` | Key to resume pagination (null if no more results) |
 
-### Numeric Sort Key Ordering
+### Numeric sort key ordering
 
 Sort keys with `ScalarAttributeType.N` (number) are ordered numerically, not lexicographically. For example, `2` comes before `10`, matching DynamoDB behavior. This is achieved via a separate `sk_num` column in SQLite.
 
@@ -182,7 +182,7 @@ do
 } while (response.LastEvaluatedKey is { Count: > 0 });
 ```
 
-## Querying Secondary Indexes
+## Querying secondary indexes
 
 Pass `IndexName` to query or scan a secondary index:
 
@@ -202,21 +202,21 @@ var response = await client.QueryAsync(new QueryRequest
 
 See [Secondary Indexes](Secondary-Indexes) for details on index projection and behavior.
 
-## Legacy API Support
+## Legacy API support
 
 DynamoDbLite supports the legacy [`KeyConditions`](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_Query.html#DDB-Query-request-KeyConditions), `QueryFilter`, and `ScanFilter` dictionary-based APIs. These are automatically converted to expression-based equivalents internally.
 
-### Supported Legacy Comparison Operators
+### Supported legacy comparison operators
 
 For `QueryFilter` and `ScanFilter`: `EQ`, `NE`, `LT`, `LE`, `GT`, `GE`, `BEGINS_WITH`, `CONTAINS`, `BETWEEN`, `NOT_NULL`, `NULL`.
 
 For `KeyConditions` only `EQ`, `LT`, `LE`, `GT`, `GE`, `BEGINS_WITH`, and `BETWEEN` are valid (matching DynamoDB constraints — `NE` and the rest are filter-only operators).
 
-## Parity Notes
+## Parity notes
 
 - `ConsistentRead` is accepted but all reads are strongly consistent (SQLite behavior)
 - `ConsistentRead = true` on a GSI query throws `AmazonDynamoDBException` — matches DynamoDB, which does not support consistent reads on global secondary indexes
-- No parallel scan segments (`TotalSegments` / `Segment` not supported)
+- Parallel scan: `TotalSegments` / `Segment` partition results by FNV-1a hash of the partition key — each segment returns disjoint items. Segmentation is applied post-retrieval, so it does not reduce per-call work, and `Limit` applies to the pre-segmentation row count (a call with `Limit=100` and `TotalSegments=4` returns roughly 25 items per segment, not 100).
 - `Limit` applies before `FilterExpression` (matches DynamoDB behavior)
 - TTL-expired items are automatically filtered out of results
 - `LastEvaluatedKey` is returned whenever the number of evaluated items equals `Limit`, including on the final page. Loop callers should expect an empty `Items` on the next call when this happens.

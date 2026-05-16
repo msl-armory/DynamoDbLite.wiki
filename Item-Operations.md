@@ -107,7 +107,7 @@ if (response.IsItemSet)
     Console.WriteLine(response.Item["Name"].S);
 ```
 
-### Parity Notes
+### Parity notes
 
 - `ConsistentRead` is accepted but all reads are strongly consistent by default (SQLite provides this naturally)
 - TTL-expired items are filtered out at read time
@@ -254,7 +254,7 @@ var response = await client.UpdateItemAsync(new UpdateItemRequest
 // response.Attributes contains the full updated item
 ```
 
-### ReturnValues Modes
+### ReturnValues modes
 
 | Mode | Returns |
 |---|---|
@@ -276,7 +276,7 @@ var response = await client.UpdateItemAsync(new UpdateItemRequest
 - `ConditionalCheckFailedException` — condition expression evaluated to false
 - `AmazonDynamoDBException` — attempting to update a key attribute
 
-## Expression Attribute Substitution
+## Expression attribute substitution
 
 All operations that accept expressions support name and value substitution:
 
@@ -296,7 +296,7 @@ ExpressionAttributeValues = new Dictionary<string, AttributeValue>
 };
 ```
 
-## Supported Condition Expression Functions
+## Supported condition expression functions
 
 | Function | Example |
 |---|---|
@@ -307,7 +307,7 @@ ExpressionAttributeValues = new Dictionary<string, AttributeValue>
 | `size(path)` | `size(Items) > :limit` |
 | `attribute_type(path, type)` | `attribute_type(Age, :type)` |
 
-## Supported Condition Expression Operators
+## Supported condition expression operators
 
 | Operator | Example |
 |---|---|
@@ -316,7 +316,7 @@ ExpressionAttributeValues = new Dictionary<string, AttributeValue>
 | `IN` | `Status IN (:a, :b, :c)` |
 | `AND`, `OR`, `NOT` | `#a = :x AND #b > :y` |
 
-## Next Steps
+## Next steps
 
 - [Query and Scan](Query-and-Scan) — querying by key conditions and scanning
 - [Batch Operations](Batch-Operations) — reading and writing multiple items

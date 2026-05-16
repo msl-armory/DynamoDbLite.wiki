@@ -4,9 +4,9 @@
 
 DynamoDbLite stores all data in SQLite, using Dapper for data access. The library provides two storage implementations: in-memory (for tests and development) and file-based (for persistent storage).
 
-## SQLite Schema
+## SQLite schema
 
-### `tables` — Table Metadata
+### `tables` — Table metadata
 
 ```sql
 CREATE TABLE IF NOT EXISTS tables (
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS tables (
 
 Table metadata (key schema, attribute definitions, indexes) is stored as JSON. Item count and `table_size_bytes` are updated on every write — `table_size_bytes` is the sum of `item_json` byte lengths and does not match DynamoDB's item-size accounting.
 
-### `items` — DynamoDB Items
+### `items` — DynamoDB items
 
 ```sql
 CREATE TABLE IF NOT EXISTS items (
@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS items (
 
 All DynamoDB tables share a single `items` SQLite table, partitioned by `table_name`. The `ttl_epoch` column is added via `ALTER TABLE` on startup if missing, supporting databases created before TTL was introduced.
 
-### `ttl_config` — TTL Settings
+### `ttl_config` — TTL settings
 
 ```sql
 CREATE TABLE IF NOT EXISTS ttl_config (
@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS ttl_config (
 );
 ```
 
-### `table_tags` — Resource Tags
+### `table_tags` — Resource tags
 
 ```sql
 CREATE TABLE IF NOT EXISTS table_tags (
@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS table_tags (
 );
 ```
 
-### Index Tables — `idx_{tableName}_{indexName}`
+### Index tables — `idx_{tableName}_{indexName}`
 
 Each secondary index (GSI or LSI) gets its own SQLite table:
 
@@ -89,7 +89,7 @@ CREATE TABLE IF NOT EXISTS "idx_{tableName}_{indexName}" (
 
 The composite primary key `(pk, sk, table_pk, table_sk)` allows multiple base table items to map to the same index key (GSIs don't require unique keys).
 
-### `exports` / `imports` — Export and Import Tracking
+### `exports` / `imports` — Export and import tracking
 
 ```sql
 CREATE TABLE IF NOT EXISTS exports (
@@ -130,7 +130,7 @@ CREATE TABLE IF NOT EXISTS imports (
 );
 ```
 
-## Storage Implementations
+## Storage implementations
 
 All store connections share the same connection-string normalization: `Pooling=true`, `Mode=ReadWriteCreate`, and `ForeignKeys=true` are applied via `SqliteConnectionStringBuilder` regardless of what the caller supplies.
 
@@ -142,15 +142,17 @@ All store connections share the same connection-string normalization: `Pooling=t
 - **Best for**: unit tests, development
 
 ```csharp
-var client = new DynamoDbClient(); // defaults to in-memory
-var client = new DynamoDbClient(new DynamoDbLiteOptions(
-    "Data Source=DynamoDbLite;Mode=Memory;Cache=Shared"));
+using var client = new DynamoDbClient(new DynamoDbLiteOptions(
+    $"Data Source=app_{Guid.NewGuid():N};Mode=Memory;Cache=Shared"));
 ```
+
+The `Data Source` name keys SQLite's shared cache; two clients with the same name share one database. See [Getting Started](Getting-Started#in-memory-name-your-database) for the foot-gun and how to avoid it in tests.
 
 ### FileSqliteStore
 
 - **Connection string**: any non-memory connection string
-- **Concurrency**: SQLite WAL mode — concurrent reads and writes at the SQLite level; no application-level lock
+- **Concurrency (default)**: SQLite's default journal mode (`delete`) — exclusive locking; the writer blocks readers for the duration of the transaction. No application-level lock.
+- **Concurrency (WAL)**: when constructed with `UseWriteAheadLog = true` (or via `DynamoDbLiteOptionsBuilder.WithWriteAheadLog()`), the constructor issues `PRAGMA journal_mode=WAL` and readers proceed concurrently with a writer. WAL is persistent on the file once enabled. See [DI and Configuration](DI-and-Configuration#withwriteaheadlog).
 - **Best for**: persistent storage, mobile apps, integration tests
 
 ```csharp
@@ -158,7 +160,7 @@ var client = new DynamoDbClient(new DynamoDbLiteOptions(
     "Data Source=myapp.db"));
 ```
 
-### Store Selection
+### Store selection
 
 The store type is automatically selected based on the connection string:
 
@@ -176,29 +178,30 @@ Otherwise → FileSqliteStore
 
 The JSON format matches DynamoDB's JSON representation (type descriptors like `{"S": "value"}`, `{"N": "123"}`).
 
-## Class Hierarchy
+## Class hierarchy
 
 ```
-SqliteStore (abstract)
+DynamoDbClient : IAmazonDynamoDB, IAmazonService, IDisposable  (sealed, partial)
+├── DynamoDbClient.cs — core, disposal, store creation
+├── DynamoDbClient.TableManagement.cs — CreateTable, DeleteTable, DescribeTable, ListTables, UpdateTable
+├── DynamoDbClient.Crud.cs — PutItem, GetItem, DeleteItem, UpdateItem
+├── DynamoDbClient.Query.cs — Query, Scan
+├── DynamoDbClient.Batch.cs — BatchGetItem, BatchWriteItem
+├── DynamoDbClient.Transactions.cs — TransactWriteItems, TransactGetItems
+├── DynamoDbClient.Admin.cs — Tags, TTL, Endpoints, Limits, UpdateTable admin
+├── DynamoDbClient.DataPipeline.cs — Export, Import
+├── DynamoDbClient.Backup.cs — stubs (NotImplementedException)
+├── DynamoDbClient.GlobalTables.cs — stubs
+└── DynamoDbClient.Streams.cs — stubs
+
+SqliteStore (internal abstract)
 ├── InMemorySqliteStore (sealed) — sentinel connection + AsyncReaderWriterLock
-└── FileSqliteStore (sealed) — WAL mode, native SQLite concurrency
-
-DynamoDbService (base class — IAmazonService)
-└── DynamoDbClient (sealed, partial)
-    ├── DynamoDbClient.cs — core, disposal, store creation
-    ├── DynamoDbClient.TableManagement.cs — CreateTable, DeleteTable, etc.
-    ├── DynamoDbClient.Crud.cs — PutItem, GetItem, DeleteItem, UpdateItem
-    ├── DynamoDbClient.Query.cs — Query, Scan
-    ├── DynamoDbClient.Batch.cs — BatchGetItem, BatchWriteItem
-    ├── DynamoDbClient.Transactions.cs — TransactWriteItems, TransactGetItems
-    ├── DynamoDbClient.Admin.cs — Tags, TTL, Endpoints, Limits, UpdateTable
-    ├── DynamoDbClient.DataPipeline.cs — Export, Import
-    ├── DynamoDbClient.Backup.cs — stubs (NotImplementedException)
-    ├── DynamoDbClient.GlobalTables.cs — stubs
-    └── DynamoDbClient.Streams.cs — stubs
+└── FileSqliteStore (sealed) — opt-in WAL, native SQLite concurrency
 ```
 
-## Index Maintenance
+`DynamoDbClient` has no base class; it implements three interfaces directly. `SqliteStore` is internal — callers cannot subclass it from outside the assembly.
+
+## Index maintenance
 
 On every write (put, delete, update, batch, transaction), DynamoDbLite:
 
@@ -210,7 +213,7 @@ On every write (put, delete, update, batch, transaction), DynamoDbLite:
 
 All operations happen within the same SQLite transaction as the base table write.
 
-## Next Steps
+## Next steps
 
 - [Expression Engine](Expression-Engine) — tokenizer, parsers, AST, evaluators
 - [API Parity](API-Parity) — compatibility matrix and behavioral differences

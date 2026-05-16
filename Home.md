@@ -11,7 +11,7 @@ A lightweight, in-process implementation of `IAmazonDynamoDB` backed by SQLite �
 - **Zero cost** — no DynamoDB provisioned capacity charges during development
 - **Drop-in replacement** — implements the `IAmazonDynamoDB` interface (see [API Parity](API-Parity) for unsupported operations)
 
-## Feature Summary
+## Feature summary
 
 | Category | Status |
 |---|---|
@@ -32,33 +32,35 @@ A lightweight, in-process implementation of `IAmazonDynamoDB` backed by SQLite �
 
 See [API Parity](API-Parity) for a detailed compatibility matrix.
 
-## Quick Start
+## Quick start
 
 ```csharp
 using DynamoDbLite;
 
-// Default: named shared-memory SQLite database (shared across instances in the same process)
-var client = new DynamoDbClient();
+// File-based
+using var fileClient = new DynamoDbClient(new DynamoDbLiteOptions(
+    "Data Source=myapp.db"));
 
-// Or with a file-based database
-var client = new DynamoDbClient(new DynamoDbLiteOptions("Data Source=myapp.db"));
+// In-memory (give the Data Source a unique name per logical database)
+using var memoryClient = new DynamoDbClient(new DynamoDbLiteOptions(
+    $"Data Source=app_{Guid.NewGuid():N};Mode=Memory;Cache=Shared"));
 ```
 
-For dependency injection, use the `DynamoDbLite.DependencyInjection` package. Both an explicit options object and an `IConfiguration` section are supported:
+For dependency injection, use the `AddDynamoDbLite` extension:
 
 ```csharp
-// With explicit options
-services.AddDynamoDbLite(new DynamoDbLiteOptions("Data Source=myapp.db"));
-
-// Or bind from IConfiguration (default section name "DynamoDbLiteOptions")
-services.AddDynamoDbLite(builder.Configuration);
+services.AddDynamoDbLite(o => o.WithConnectionString("Data Source=myapp.db"));
 ```
 
-See [Getting Started](Getting-Started) for full setup details.
+See [DI and Configuration](DI-and-Configuration) for the full surface and [Getting Started](Getting-Started) for the setup walkthrough including the in-memory test-isolation foot-gun.
 
-## API reference
+## Getting started
 
 - [Getting Started](Getting-Started) — installation, configuration, first steps
+- [Tutorial](Tutorial) — hands-on walkthrough building a bookmarks store
+
+## Reference
+
 - [Table Operations](Table-Operations) — CreateTable, DeleteTable, DescribeTable, ListTables, UpdateTable
 - [Item Operations](Item-Operations) — PutItem, GetItem, DeleteItem, UpdateItem
 - [Query and Scan](Query-and-Scan) — KeyConditionExpression, FilterExpression, pagination
@@ -67,9 +69,18 @@ See [Getting Started](Getting-Started) for full setup details.
 - [Secondary Indexes](Secondary-Indexes) — GSI, LSI, projection types
 - [TTL](TTL) — Time to Live configuration and behavior
 - [Tags and Admin](Tags-and-Admin) — tags, endpoints, limits, export/import
+- [DI and Configuration](DI-and-Configuration) — `AddDynamoDbLite`, options builder, validation, exceptions
+- [API Parity](API-Parity) — compatibility matrix and behavioral differences
+- [FAQ](FAQ) — recurring questions and gotchas
 
-## Advanced
+## Recipes
+
+- [DynamoDBContext for tests](Recipe-DynamoDbContext-For-Tests) — POCO mapping with the AWS SDK's `DynamoDBContext`
+- [xUnit per-test isolation](Recipe-Xunit-Per-Test-Isolation) — per-test factories, class fixtures, file-based cleanup
+- [ASP.NET Core integration test fixture](Recipe-Aspnet-Integration-Test-Fixture) — `WebApplicationFactory` with a DynamoDbLite-backed `IAmazonDynamoDB`
+- [Migrating tests off DynamoDB Local](Recipe-Migrate-From-Dynamodb-Local) — drop the container, keep the test surface
+
+## Internals
 
 - [Storage Architecture](Storage-Architecture) — SQLite schema, concurrency, class hierarchy
 - [Expression Engine](Expression-Engine) — tokenizer, parsers, AST, evaluators
-- [API Parity](API-Parity) — compatibility matrix and behavioral differences

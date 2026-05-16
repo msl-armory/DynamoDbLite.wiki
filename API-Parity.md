@@ -4,9 +4,9 @@
 
 DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. This page documents which operations are supported, partially supported, stubbed, or not implemented, and highlights behavioral differences from real DynamoDB. See the [DynamoDB API Reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/) for the full AWS API specification.
 
-## Operation Support Matrix
+## Operation support matrix
 
-### Table Management
+### Table management
 
 | Operation | Status | Notes |
 |---|---|---|
@@ -32,7 +32,7 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 | `QueryAsync` | **Supported** | KeyConditionExpression, FilterExpression, pagination, index queries |
 | `ScanAsync` | **Supported** | FilterExpression, pagination, index scans, legacy overloads |
 
-### Batch Operations
+### Batch operations
 
 | Operation | Status | Notes |
 |---|---|---|
@@ -47,7 +47,7 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 | `TransactWriteItemsAsync` | **Supported** | All action types, idempotency tokens |
 | `TransactGetItemsAsync` | **Supported** | Multi-table, ProjectionExpression |
 
-### Secondary Indexes
+### Secondary indexes
 
 | Feature | Status | Notes |
 |---|---|---|
@@ -74,7 +74,7 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 | `UntagResourceAsync` | **Supported** | |
 | `ListTagsOfResourceAsync` | **Supported** | |
 
-### Admin / Endpoints
+### Admin / endpoints
 
 | Operation | Status | Notes |
 |---|---|---|
@@ -83,7 +83,7 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 | `DetermineServiceOperationEndpoint` | **Stubbed** | Returns `http://dynamodb.localhost` |
 | `Paginators` | **Not Implemented** | Property always returns `null` |
 
-### Export & Import
+### Export & import
 
 | Operation | Status | Notes |
 |---|---|---|
@@ -94,7 +94,7 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 | `DescribeImportAsync` | **Supported** | |
 | `ListImportsAsync` | **Supported** | |
 
-### Backup & Restore (Not Implemented)
+### Backup & restore (not implemented)
 
 All throw `NotImplementedException`:
 
@@ -107,7 +107,7 @@ All throw `NotImplementedException`:
 - `RestoreTableToPointInTimeAsync`
 - `UpdateContinuousBackupsAsync`
 
-### Global Tables (Not Implemented)
+### Global tables (not implemented)
 
 All throw `NotImplementedException`:
 
@@ -120,7 +120,7 @@ All throw `NotImplementedException`:
 - `UpdateGlobalTableSettingsAsync`
 - `UpdateTableReplicaAutoScalingAsync`
 
-### Kinesis Streams (Not Implemented)
+### Kinesis streams (not implemented)
 
 All throw `NotImplementedException`:
 
@@ -129,7 +129,7 @@ All throw `NotImplementedException`:
 - `EnableKinesisStreamingDestinationAsync`
 - `UpdateKinesisStreamingDestinationAsync`
 
-### PartiQL (Not Supported)
+### PartiQL (not supported)
 
 These throw `NotSupportedException` (rather than `NotImplementedException` used elsewhere) because PartiQL is intentionally out of scope for this emulator, not pending implementation.
 
@@ -137,7 +137,7 @@ These throw `NotSupportedException` (rather than `NotImplementedException` used 
 - `BatchExecuteStatementAsync`
 - `ExecuteTransactionAsync`
 
-### Other (Not Implemented)
+### Other (not implemented)
 
 All throw `NotImplementedException`:
 
@@ -148,7 +148,7 @@ All throw `NotImplementedException`:
 - `ListContributorInsightsAsync`
 - `UpdateContributorInsightsAsync`
 
-## Behavioral Differences
+## Behavioral differences
 
 | Behavior | DynamoDB | DynamoDbLite |
 |---|---|---|
@@ -163,7 +163,7 @@ All throw `NotImplementedException`:
 | **Table ARN** | Region-specific, real account ID | `arn:aws:dynamodb:local:000000000000:table/{name}` |
 | **Export/Import** | S3-based | Local filesystem (the `S3Bucket` field is reused as a directory path) |
 | **Export/Import format** | DYNAMODB_JSON and ION | DYNAMODB_JSON only |
-| **Parallel scan** | Supports segments for parallelism | Not supported (TotalSegments/Segment ignored) |
+| **Parallel scan** | Supports segments for parallelism | Segments honored but applied post-retrieval — partitions results, does not reduce per-call work; `Limit` counts pre-segmentation |
 | **Idempotency token** | Persisted server-side | In-memory cache with 10-minute TTL |
 | **UnprocessedKeys/Items** | May return unprocessed items under throttling | Always empty (all items processed) |
 | **Auto-scaling** | Adjusts throughput based on load | Not applicable |
@@ -172,9 +172,9 @@ All throw `NotImplementedException`:
 | **DynamoDB Streams** | Change data capture | Not implemented |
 | **Global tables** | Multi-region replication | Not implemented |
 
-## Known Limitations
+## Known limitations
 
-- **No parallel scan** — `TotalSegments` and `Segment` parameters are ignored
+- **Parallel scan caveats** — `TotalSegments` / `Segment` partition results post-retrieval. Each segment returns disjoint items, but segmentation does not reduce per-call work, and `Limit` applies to the pre-segmentation row count.
 - **No capacity tracking** — `ReturnConsumedCapacity` has no effect
 - **No DynamoDB Streams** — no change event notifications
 - **No auto-scaling** — throughput values are decorative
