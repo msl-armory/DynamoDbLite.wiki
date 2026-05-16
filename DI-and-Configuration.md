@@ -19,7 +19,7 @@ public static IServiceCollection AddDynamoDbLite(
     Action<DynamoDbLiteOptionsBuilder> configure)
 ```
 
-One overload. `configure` receives a fresh builder; the extension calls `Build` immediately and registers the resulting `DynamoDbClient` as a singleton `IAmazonDynamoDB` via `TryAddSingleton`. Existing registrations are not overwritten.
+One overload. `configure` receives a fresh builder; the extension calls `Build` immediately and registers the resulting `DynamoDbClient` as a singleton `IAmazonDynamoDB` via `TryAddSingleton`. Existing registrations are preserved.
 
 Validation is eager. If `configure` does not call `WithConnectionString`, or the supplied connection string is invalid, `Build` throws `DynamoDbLiteConfigurationException` synchronously — at `AddDynamoDbLite` time, not at first resolution. This surfaces misconfiguration during host startup rather than during the first request.
 

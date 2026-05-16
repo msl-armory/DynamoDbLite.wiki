@@ -34,7 +34,7 @@ await client.UntagResourceAsync(new UntagResourceRequest
 
 ### ListTagsOfResourceAsync
 
-Lists all tags on a table. All tags are returned in a single response — the `NextToken` pagination field present in the real DynamoDB API is not implemented.
+Lists all tags on a table. All tags are returned in a single response.
 
 ```csharp
 var response = await client.ListTagsOfResourceAsync(new ListTagsOfResourceRequest

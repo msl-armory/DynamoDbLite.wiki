@@ -185,21 +185,23 @@ DynamoDbClient : IAmazonDynamoDB, IAmazonService, IDisposable  (sealed, partial)
 ├── DynamoDbClient.cs — core, disposal, store creation
 ├── DynamoDbClient.TableManagement.cs — CreateTable, DeleteTable, DescribeTable, ListTables, UpdateTable
 ├── DynamoDbClient.Crud.cs — PutItem, GetItem, DeleteItem, UpdateItem
-├── DynamoDbClient.Query.cs — Query, Scan
+├── DynamoDbClient.Query.cs — Query
+├── DynamoDbClient.Scan.cs — Scan (incl. parallel-scan segmentation)
 ├── DynamoDbClient.Batch.cs — BatchGetItem, BatchWriteItem
 ├── DynamoDbClient.Transactions.cs — TransactWriteItems, TransactGetItems
-├── DynamoDbClient.Admin.cs — Tags, TTL, Endpoints, Limits, UpdateTable admin
-├── DynamoDbClient.DataPipeline.cs — Export, Import
-├── DynamoDbClient.Backup.cs — stubs (NotImplementedException)
-├── DynamoDbClient.GlobalTables.cs — stubs
-└── DynamoDbClient.Streams.cs — stubs
+├── DynamoDbClient.Tags.cs — TagResource, UntagResource, ListTagsOfResource
+├── DynamoDbClient.Ttl.cs — UpdateTimeToLive, DescribeTimeToLive
+├── DynamoDbClient.Service.cs — DescribeEndpoints, DescribeLimits, DetermineServiceOperationEndpoint
+├── DynamoDbClient.Export.cs — ExportTableToPointInTime, DescribeExport, ListExports
+├── DynamoDbClient.Import.cs — ImportTable, DescribeImport, ListImports
+└── DynamoDbClient.Unsupported.cs — out-of-scope stubs (throw `NotSupportedException`)
 
 SqliteStore (internal abstract)
 ├── InMemorySqliteStore (sealed) — sentinel connection + AsyncReaderWriterLock
 └── FileSqliteStore (sealed) — opt-in WAL, native SQLite concurrency
 ```
 
-`DynamoDbClient` has no base class; it implements three interfaces directly. `SqliteStore` is internal — callers cannot subclass it from outside the assembly.
+`DynamoDbClient` has no base class; it implements three interfaces directly. `SqliteStore` is internal to the assembly.
 
 ## Index maintenance
 

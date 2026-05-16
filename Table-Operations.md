@@ -241,7 +241,7 @@ await client.UpdateTableAsync(new UpdateTableRequest
 
 - GSI creation is synchronous (no `CREATING` status transition)
 - Backfill happens immediately within the same call
-- LSIs cannot be added after table creation (matches DynamoDB)
+- LSIs must be defined at table creation (matches DynamoDB)
 
 ## Next steps
 

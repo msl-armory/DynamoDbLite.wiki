@@ -9,7 +9,7 @@ A lightweight, in-process implementation of `IAmazonDynamoDB` backed by SQLite �
 - **No AWS credentials needed** — develop and test without internet connectivity
 - **Fast testing** — in-memory or file-based SQLite, no network round-trips
 - **Zero cost** — no DynamoDB provisioned capacity charges during development
-- **Drop-in replacement** — implements the `IAmazonDynamoDB` interface (see [API Parity](API-Parity) for unsupported operations)
+- **Drop-in replacement** — implements the `IAmazonDynamoDB` interface (see [API Parity](API-Parity) for the supported surface)
 
 ## Feature summary
 
@@ -24,11 +24,11 @@ A lightweight, in-process implementation of `IAmazonDynamoDB` backed by SQLite �
 | [TTL](TTL) | Supported |
 | [Tags](Tags-and-Admin) | Supported |
 | [Export / Import](Tags-and-Admin#export--import) | Supported |
-| [Endpoints & Limits](Tags-and-Admin#endpoints--limits) | Stubbed (mock values) |
-| Backup & Restore | Not Implemented |
-| Global Tables | Not Implemented |
-| Kinesis Streams | Not Implemented |
-| PartiQL | Not Implemented |
+| [Endpoints & Limits](Tags-and-Admin#endpoints--limits) | Stubbed (hardcoded values) |
+| Backup & Restore | Out of scope |
+| Global Tables | Out of scope |
+| Kinesis Streams | Out of scope |
+| PartiQL | Out of scope |
 
 See [API Parity](API-Parity) for a detailed compatibility matrix.
 

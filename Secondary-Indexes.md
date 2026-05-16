@@ -143,7 +143,7 @@ await client.CreateTableAsync(new CreateTableRequest
 
 - Maximum 5 LSIs per table
 - Must share the table's partition key
-- Can only be created at table creation time (cannot be added later)
+- Defined at table creation time only
 - `ConsistentRead` is accepted on LSI queries (unlike GSI, where it throws)
 
 ## Projection types
@@ -269,7 +269,7 @@ The composite primary key is `(pk, sk, table_pk, table_sk)`, which lets multiple
 - Index creation via `UpdateTable` is synchronous (no `CREATING` status phase)
 - Backfill happens immediately and synchronously
 - ConsistentRead on GSI throws `AmazonDynamoDBException` (matches DynamoDB)
-- LSIs cannot be added after table creation (matches DynamoDB)
+- LSIs must be defined at table creation (matches DynamoDB)
 - Index provisioned throughput is stored but not enforced
 
 ## Next steps

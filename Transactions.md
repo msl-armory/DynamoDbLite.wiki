@@ -234,10 +234,10 @@ Each `ItemResponse` in `Responses` contains an `Item` (the retrieved attributes)
 
 - All conditions are evaluated atomically (single SQLite transaction)
 - `ClientRequestToken` idempotency uses an in-memory cache with 10-minute TTL (not persisted across restarts)
-- No `ReturnConsumedCapacity` support (consumed capacity is not tracked)
+- `ReturnConsumedCapacity` is accepted but has no effect — capacity tracking is out of scope
 - Index maintenance happens within the same transaction
 
-## Not supported
+## Out of scope
 
 `ExecuteStatementAsync`, `BatchExecuteStatementAsync`, and `ExecuteTransactionAsync` (PartiQL) throw `NotSupportedException`. PartiQL is out of scope for this emulator.
 

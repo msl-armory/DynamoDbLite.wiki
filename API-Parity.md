@@ -2,7 +2,7 @@
 
 ## Overview
 
-DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. This page documents which operations are supported, partially supported, stubbed, or not implemented, and highlights behavioral differences from real DynamoDB. See the [DynamoDB API Reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/) for the full AWS API specification.
+DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. This page documents which operations are supported, partial, stubbed, or out of scope, and highlights behavioral differences from real DynamoDB. See the [DynamoDB API Reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/) for the full AWS API specification.
 
 ## Operation support matrix
 
@@ -38,7 +38,6 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 |---|---|---|
 | `BatchGetItemAsync` | **Supported** | Multi-table, ProjectionExpression per table |
 | `BatchWriteItemAsync` | **Supported** | Mixed put/delete, duplicate detection |
-| `BatchExecuteStatementAsync` | **Not Implemented** | Throws `NotImplementedException` |
 
 ### Transactions
 
@@ -57,7 +56,7 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 | GSI deletion | **Supported** | |
 | Projection types (ALL, KEYS_ONLY, INCLUDE) | **Supported** | |
 | Sparse indexes | **Supported** | |
-| `ConsistentRead=true` on GSI | **Not Implemented** | Throws `AmazonDynamoDBException` on call (matches DynamoDB, which rejects strongly-consistent reads on GSIs) |
+| `ConsistentRead=true` on GSI | **Supported** | Throws `AmazonDynamoDBException`, matching DynamoDB's rejection of strongly-consistent reads on GSIs |
 
 ### TTL
 
@@ -81,7 +80,7 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 | `DescribeEndpointsAsync` | **Stubbed** | Returns `dynamodb.localhost` |
 | `DescribeLimitsAsync` | **Stubbed** | Returns hardcoded limits (account: 80,000 R/W; table: 40,000 R/W) |
 | `DetermineServiceOperationEndpoint` | **Stubbed** | Returns `http://dynamodb.localhost` |
-| `Paginators` | **Not Implemented** | Property always returns `null` |
+| `Paginators` | **Stubbed** | Property returns `null`; iterate manually with `LastEvaluatedKey` |
 
 ### Export & import
 
@@ -94,9 +93,11 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 | `DescribeImportAsync` | **Supported** | |
 | `ListImportsAsync` | **Supported** | |
 
-### Backup & restore (not implemented)
+### Out of scope
 
-All throw `NotImplementedException`:
+These operations are meaningless for an in-process embedded emulator and will not be implemented. Every method below throws `NotSupportedException`.
+
+Backup & restore:
 
 - `CreateBackupAsync`
 - `DeleteBackupAsync`
@@ -107,9 +108,7 @@ All throw `NotImplementedException`:
 - `RestoreTableToPointInTimeAsync`
 - `UpdateContinuousBackupsAsync`
 
-### Global tables (not implemented)
-
-All throw `NotImplementedException`:
+Global tables & replication:
 
 - `CreateGlobalTableAsync`
 - `DescribeGlobalTableAsync`
@@ -120,33 +119,30 @@ All throw `NotImplementedException`:
 - `UpdateGlobalTableSettingsAsync`
 - `UpdateTableReplicaAutoScalingAsync`
 
-### Kinesis streams (not implemented)
-
-All throw `NotImplementedException`:
+Kinesis streaming:
 
 - `DescribeKinesisStreamingDestinationAsync`
 - `DisableKinesisStreamingDestinationAsync`
 - `EnableKinesisStreamingDestinationAsync`
 - `UpdateKinesisStreamingDestinationAsync`
 
-### PartiQL (not supported)
+PartiQL:
 
-These throw `NotSupportedException` (rather than `NotImplementedException` used elsewhere) because PartiQL is intentionally out of scope for this emulator, not pending implementation.
-
-- `ExecuteStatementAsync`
 - `BatchExecuteStatementAsync`
+- `ExecuteStatementAsync`
 - `ExecuteTransactionAsync`
 
-### Other (not implemented)
+Contributor insights:
 
-All throw `NotImplementedException`:
+- `DescribeContributorInsightsAsync`
+- `ListContributorInsightsAsync`
+- `UpdateContributorInsightsAsync`
+
+Resource policies:
 
 - `DeleteResourcePolicyAsync`
 - `GetResourcePolicyAsync`
 - `PutResourcePolicyAsync`
-- `DescribeContributorInsightsAsync`
-- `ListContributorInsightsAsync`
-- `UpdateContributorInsightsAsync`
 
 ## Behavioral differences
 
@@ -168,16 +164,12 @@ All throw `NotImplementedException`:
 | **UnprocessedKeys/Items** | May return unprocessed items under throttling | Always empty (all items processed) |
 | **Auto-scaling** | Adjusts throughput based on load | Not applicable |
 | **Encryption** | At-rest and in-transit encryption | Not applicable (local storage) |
-| **Point-in-time recovery** | Continuous backups | Not implemented |
-| **DynamoDB Streams** | Change data capture | Not implemented |
-| **Global tables** | Multi-region replication | Not implemented |
+| **Point-in-time recovery** | Continuous backups | Out of scope |
+| **DynamoDB Streams** | Change data capture | Out of scope |
+| **Global tables** | Multi-region replication | Out of scope |
 
 ## Known limitations
 
 - **Parallel scan caveats** — `TotalSegments` / `Segment` partition results post-retrieval. Each segment returns disjoint items, but segmentation does not reduce per-call work, and `Limit` applies to the pre-segmentation row count.
-- **No capacity tracking** — `ReturnConsumedCapacity` has no effect
-- **No DynamoDB Streams** — no change event notifications
-- **No auto-scaling** — throughput values are decorative
-- **Export format** — only DYNAMODB_JSON (ION not supported)
 - **Connection strings** — must follow Microsoft.Data.Sqlite format
-- **Paginators** — `IDynamoDBv2PaginatorFactory` is not implemented (returns null)
+- **Paginators** — `IDynamoDBv2PaginatorFactory` returns `null`; the idiomatic `client.Paginators.ScanAsync(...)` pattern throws `NullReferenceException`. Iterate paginated results manually with `LastEvaluatedKey`.
