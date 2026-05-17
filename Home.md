@@ -1,6 +1,9 @@
-![DynamoDbLite Logo](https://raw.githubusercontent.com/marklauter/DynamoDbLite/refs/heads/main/images/dynamodblite-logo-2.png)
+![DynamoDbLite](https://raw.githubusercontent.com/marklauter/DynamoDbLite/main/images/ddblite.png)
+![MSL Armory](https://raw.githubusercontent.com/marklauter/DynamoDbLite/main/images/msl.armory.small.png "MSL Armory")
 
 # DynamoDbLite
+
+*Another weapon from the MSL Armory*
 
 A lightweight, in-process implementation of `IAmazonDynamoDB` backed by SQLite — for local development, testing, and offline-capable apps. See the [AWS DynamoDB Developer Guide](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/) for DynamoDB concepts.
 
