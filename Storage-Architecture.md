@@ -132,12 +132,12 @@ CREATE TABLE IF NOT EXISTS imports (
 
 ## Storage implementations
 
-All store connections share the same connection-string normalization: `Pooling=true`, `Mode=ReadWriteCreate`, and `ForeignKeys=true` are applied via `SqliteConnectionStringBuilder` regardless of what the caller supplies.
+All store connections share the same connection-string handling via `SqliteConnectionStringBuilder`: the library applies `ForeignKeys=true` when the caller leaves it unset and otherwise uses the string as written. `Mode` and `Pooling` are preserved — forcing `Mode` would rewrite a caller's `Mode=Memory` into a file-backed store, so the library leaves it alone.
 
 ### InMemorySqliteStore
 
 - **Connection string**: contains `:memory:` or `Mode=Memory`
-- **Concurrency**: `AsyncReaderWriterLock` (built on two `SemaphoreSlim`s) — multiple concurrent readers, exclusive writer
+- **Concurrency**: no application-level lock. Reads run concurrently through the shared cache; concurrent writers are serialized by Microsoft.Data.Sqlite's `CommandTimeout`-bounded retry — a shared-cache write conflict raises `SQLITE_LOCKED_SHAREDCACHE`, which the driver retries until `CommandTimeout`. `busy_timeout` is inert here, since the busy handler is not invoked for shared-cache locks.
 - **Sentinel connection**: a persistent connection is held open to keep the in-memory database alive for the lifetime of the store
 - **Best for**: unit tests, development
 
@@ -198,7 +198,7 @@ DynamoDbClient : IAmazonDynamoDB, IAmazonService, IDisposable  (sealed, partial)
 └── DynamoDbClient.Unsupported.cs — out-of-scope stubs (throw `NotSupportedException`)
 
 SqliteStore (internal abstract)
-├── InMemorySqliteStore (sealed) — sentinel connection + AsyncReaderWriterLock
+├── InMemorySqliteStore (sealed) — sentinel connection; no app lock (SQLite + driver retry)
 └── FileSqliteStore (sealed) — opt-in WAL, native SQLite concurrency
 ```
 

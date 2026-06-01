@@ -105,8 +105,6 @@ public sealed class FileBasedFixture : IAsyncLifetime
         // breaks any concurrently-running test fixture.
         var builder = new SqliteConnectionStringBuilder($"Data Source={DbPath}")
         {
-            Pooling = true,
-            Mode = SqliteOpenMode.ReadWriteCreate,
             ForeignKeys = true,
         };
         using (var conn = new SqliteConnection(builder.ToString()))

@@ -67,6 +67,22 @@ $"Data Source=app_{Guid.NewGuid():N};Mode=Memory;Cache=Shared"
 
 `Cache=Shared` is required for in-memory mode — the library opens a fresh connection per operation and would otherwise see an empty database on every call.
 
+### In-memory: concurrency and timeouts
+
+Because each operation runs on its own connection, concurrent calls reach the shared database in parallel. Writes need no application-level lock: when two writers collide, the second retries until the first commits — Microsoft.Data.Sqlite drives that retry from the connection's `CommandTimeout` (default 30 s).
+
+`busy_timeout` is inert for in-memory stores. Shared-cache write conflicts raise `SQLITE_LOCKED_SHAREDCACHE`, which SQLite's busy handler does not service, so the pragma changes nothing — the command-timeout retry is what serializes writers. `busy_timeout` is the contention knob for *file-backed* stores, where conflicts surface as `SQLITE_BUSY`. See [WithPragma](DI-and-Configuration#withpragma).
+
+A complete in-memory registration. The `busy_timeout` pragma is inert for an in-memory store but harmless, and keeps the configuration correct if the same code later targets a file:
+
+```csharp
+using DynamoDbLite;
+
+builder.Services.AddDynamoDbLite(o => o
+    .WithConnectionString($"Data Source=app_{Guid.NewGuid():N};Mode=Memory;Cache=Shared")
+    .WithPragma("busy_timeout", "5000"));
+```
+
 ## Minimal working example
 
 ```csharp
@@ -131,7 +147,7 @@ Console.WriteLine(response.Item["Name"].S); // "Alice"
 | `ConnectionString` | `string` | SQLite connection string. Required — see [Storage Modes](#storage-modes) for the in-memory and file-based forms. |
 | `UseWriteAheadLog` | `bool` | Defaults to `false`. Set to `true` to enable SQLite WAL on file-backed stores. No effect on in-memory stores. See [DI and Configuration](DI-and-Configuration#withwriteaheadlog) for the full contract. |
 
-The connection string follows [Microsoft.Data.Sqlite connection string format](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/connection-strings), but is normalized before use: `Pooling=true`, `Mode=ReadWriteCreate`, and `ForeignKeys=true` are forced. Specifying these in your connection string has no effect.
+The connection string follows [Microsoft.Data.Sqlite connection string format](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/connection-strings). The library applies `ForeignKeys=true` when you leave it unset and otherwise uses the string as written — `Mode` and `Pooling` are preserved. Honoring `Mode` is what lets `Mode=Memory` select an in-memory store instead of being rewritten to a file.
 
 ## Next steps
 

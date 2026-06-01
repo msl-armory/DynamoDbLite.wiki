@@ -69,7 +69,7 @@ builder.Services.AddDynamoDbLite(o => o
     .WithPragma("busy_timeout", "5000"));
 ```
 
-`busy_timeout` is how long, in milliseconds, a connection waits on a write lock held by another connection before failing with `SQLITE_BUSY`. It matters for file-backed stores under writer contention; it is largely inert for in-memory stores, whose writers are already serialized. Pragmas apply uniformly to both store types — the library does not filter by pragma or store type. Picking pragmas that suit your store is your call; consult the [SQLite PRAGMA reference](https://www.sqlite.org/pragma.html).
+`busy_timeout` is how long, in milliseconds, a connection waits on a write lock held by another connection before failing with `SQLITE_BUSY`. It matters for file-backed stores under writer contention; it is inert for in-memory stores, where shared-cache conflicts (`SQLITE_LOCKED_SHAREDCACHE`) bypass the busy handler and the command-timeout retry serializes writers instead. Pragmas apply uniformly to both store types — the library does not filter by pragma or store type. Picking pragmas that suit your store is your call; consult the [SQLite PRAGMA reference](https://www.sqlite.org/pragma.html).
 
 Values are validated for injection safety, because pragma values cannot be parameterized. A name must be a SQLite identifier (`[A-Za-z_][A-Za-z0-9_]*`) and a value must be a signed integer (`5000`, `-16000`) or a bare keyword (`NORMAL`, `WAL`, `ON`). Anything else — string-valued pragmas, custom functions — throws `DynamoDbLiteConfigurationException`; use [WithConnectionInitializer](#withconnectioninitializer) for those.
 
@@ -123,7 +123,7 @@ Setting `Pragmas` or `ConnectionInitializer` directly via the record is equivale
 
 ## Connection string normalization
 
-The connection string follows [Microsoft.Data.Sqlite connection string format](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/connection-strings) but is normalized before use: `Pooling=true`, `Mode=ReadWriteCreate`, and `ForeignKeys=true` are forced. Specifying these in your connection string has no effect.
+The connection string follows [Microsoft.Data.Sqlite connection string format](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/connection-strings). The library applies `ForeignKeys=true` when you leave it unset and otherwise uses the string as written — `Mode` and `Pooling` are preserved. Honoring `Mode` is what lets `Mode=Memory` select an in-memory store instead of being rewritten to a file.
 
 ## DynamoDbLiteConfigurationException
 
