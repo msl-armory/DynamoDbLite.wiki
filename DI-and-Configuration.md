@@ -52,6 +52,50 @@ Has no effect on in-memory stores. SQLite does not support WAL for `:memory:` da
 
 WAL is persistent on the database file once enabled. Disabling later requires an explicit `PRAGMA journal_mode=DELETE` outside this library.
 
+### WithPragma
+
+```csharp
+public DynamoDbLiteOptionsBuilder WithPragma(string name, string value)
+```
+
+Adds a SQLite pragma applied to every connection the client opens for an operation, after the library's own pragmas (`synchronous=NORMAL`, `temp_store=MEMORY`). Repeatable — each call adds one `PRAGMA name=value;`. Entries run in call order, so a later call for the same pragma wins.
+
+The client's classic use is write-lock contention on file-backed stores:
+
+```csharp
+builder.Services.AddDynamoDbLite(o => o
+    .WithConnectionString("Data Source=myapp.db")
+    .WithWriteAheadLog()
+    .WithPragma("busy_timeout", "5000"));
+```
+
+`busy_timeout` is how long, in milliseconds, a connection waits on a write lock held by another connection before failing with `SQLITE_BUSY`. It matters for file-backed stores under writer contention; it is largely inert for in-memory stores, whose writers are already serialized. Pragmas apply uniformly to both store types — the library does not filter by pragma or store type. Picking pragmas that suit your store is your call; consult the [SQLite PRAGMA reference](https://www.sqlite.org/pragma.html).
+
+Values are validated for injection safety, because pragma values cannot be parameterized. A name must be a SQLite identifier (`[A-Za-z_][A-Za-z0-9_]*`) and a value must be a signed integer (`5000`, `-16000`) or a bare keyword (`NORMAL`, `WAL`, `ON`). Anything else — string-valued pragmas, custom functions — throws `DynamoDbLiteConfigurationException`; use [WithConnectionInitializer](#withconnectioninitializer) for those.
+
+### WithConnectionInitializer
+
+```csharp
+public DynamoDbLiteOptionsBuilder WithConnectionInitializer(Action<SqliteConnection> configure)
+```
+
+Sets a callback invoked on every connection the client opens for an operation, after any `WithPragma` pragmas. The connection is open; run any setup the SQLite provider supports — pragmas that `WithPragma` won't take, custom functions, collations. This is the unrestricted escape hatch.
+
+```csharp
+builder.Services.AddDynamoDbLite(o => o
+    .WithConnectionString("Data Source=myapp.db")
+    .WithConnectionInitializer(conn =>
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "PRAGMA busy_timeout=5000;";
+        cmd.ExecuteNonQuery();
+    }));
+```
+
+SQLite executes synchronously under Microsoft.Data.Sqlite, so synchronous command execution in the callback is fine. The callback runs only on per-operation connections, not on the transient connections used for schema creation, the one-time WAL enable, or the in-memory keep-alive. Because it runs on each pooled open, keep it cheap. Calling this more than once replaces the previous callback; throws `ArgumentNullException` on a null callback.
+
+Per-connection application order is: library defaults → `WithPragma` pragmas → this callback. The callback runs last, so it has the final say.
+
 ### Build
 
 `Build` is internal — `AddDynamoDbLite` is the only caller. If `WithConnectionString` was not called before `Build`, it throws `DynamoDbLiteConfigurationException` with the message:
@@ -61,13 +105,21 @@ WAL is persistent on the database file once enabled. Disabling later requires an
 ## Options surface
 
 ```csharp
-public sealed record DynamoDbLiteOptions(string ConnectionString, bool UseWriteAheadLog = false);
+public sealed record DynamoDbLiteOptions(string ConnectionString, bool UseWriteAheadLog = false)
+{
+    public IReadOnlyList<KeyValuePair<string, string>> Pragmas { get; init; } = [];
+    public Action<SqliteConnection>? ConnectionInitializer { get; init; }
+}
 ```
 
-A positional record with one required parameter and one optional flag.
+A positional record with one required parameter, one optional flag, and two optional init-only members. The positional constructor is unchanged, so existing `new DynamoDbLiteOptions(...)` calls keep working.
 
 - `ConnectionString` — required. No default; consumers opt in to either an in-memory or file-based store. See [Getting Started](Getting-Started#storage-modes) for the connection string forms and the in-memory naming foot-gun.
 - `UseWriteAheadLog` — optional, defaults to `false`. Enables SQLite Write-Ahead Logging on file-backed stores; no effect on in-memory stores. The builder equivalent is [WithWriteAheadLog](#withwriteaheadlog) — same contract, including the note that WAL is persistent on the file once enabled.
+- `Pragmas` — optional, defaults to empty. Per-connection pragmas applied after the library's own and before `ConnectionInitializer`; same injection-safe validation as the builder. The builder equivalent is [WithPragma](#withpragma).
+- `ConnectionInitializer` — optional, defaults to `null`. Callback run on each operational connection after `Pragmas`. The builder equivalent is [WithConnectionInitializer](#withconnectioninitializer).
+
+Setting `Pragmas` or `ConnectionInitializer` directly via the record is equivalent to the builder calls; the builder simply accumulates them. Direct construction skips the builder's eager validation, but `Pragmas` are re-validated when the client is constructed, so a malformed pragma still throws `DynamoDbLiteConfigurationException` at that point.
 
 ## Connection string normalization
 

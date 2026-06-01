@@ -153,6 +153,7 @@ The `Data Source` name keys SQLite's shared cache; two clients with the same nam
 - **Connection string**: any non-memory connection string
 - **Concurrency (default)**: SQLite's default journal mode (`delete`) — exclusive locking; the writer blocks readers for the duration of the transaction. No application-level lock.
 - **Concurrency (WAL)**: when constructed with `UseWriteAheadLog = true` (or via `DynamoDbLiteOptionsBuilder.WithWriteAheadLog()`), the constructor issues `PRAGMA journal_mode=WAL` and readers proceed concurrently with a writer. WAL is persistent on the file once enabled. See [DI and Configuration](DI-and-Configuration#withwriteaheadlog).
+- **Write-lock contention**: even under WAL only one writer holds the lock at a time. To make a contending connection wait rather than fail immediately with `SQLITE_BUSY`, set `PRAGMA busy_timeout` via [WithPragma](DI-and-Configuration#withpragma) (e.g. `WithPragma("busy_timeout", "5000")`). Pragmas apply per connection.
 - **Best for**: persistent storage, mobile apps, integration tests
 
 ```csharp
