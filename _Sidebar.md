@@ -17,6 +17,7 @@
 - [Tags and Admin](Tags-and-Admin)
 - [DI and Configuration](DI-and-Configuration)
 - [Concurrency](Concurrency)
+- [Performance](Performance)
 - [API Parity](API-Parity)
 - [FAQ](FAQ)
 

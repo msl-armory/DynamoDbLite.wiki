@@ -177,5 +177,6 @@ builder.Services.AddDynamoDbLite(o =>
 ## Next steps
 
 - [Getting Started](Getting-Started) — installation and the full setup walkthrough
+- [Performance](Performance) — when to use `WithWriteAheadLog` and `WithPragma`, and which knobs move write throughput
 - [FAQ](FAQ) — connection string and configuration gotchas
 - [API Parity](API-Parity) — what `IAmazonDynamoDB` surface is supported
