@@ -7,7 +7,7 @@ For the writer-serialization model and how to tune waiting under contention (`bu
 ## The short version
 
 - **Enable WAL** on file-backed stores — the single biggest win for write throughput.
-- **Batch writes** when you can — faster on every store, and it makes the journal/checkpoint settings stop mattering.
+- **Batch writes** when you can — faster on every store, and it compounds with WAL rather than replacing it (each batch is still a commit, so a rollback-journal store still syncs).
 - **Leave `synchronous` at the default (`NORMAL`)** — don't trade durability for speed you don't need.
 - **`mmap_size` is a read lever**, not a write one.
 - **`wal_autocheckpoint` is a size-vs-throughput dial** — the default is fine; lower it only to bound the WAL file.
@@ -30,11 +30,38 @@ WAL has no effect on in-memory stores, and it is persistent on the file once ena
 
 ## Batch your writes
 
-A single `PutItem` opens a pooled connection, applies the per-connection pragmas, and runs its own transaction — once per item. [`BatchWriteItem`](Batch-Operations) amortizes all of that: one connection, one set of pragmas, and a single transaction wrapping up to 25 items. On a file store that one transaction also collapses many commits (and their syncs) into one.
+Prefer `BatchWriteItem` for bulk writes — single-call writes are the slow path. A single `PutItem` opens a pooled connection, applies the per-connection pragmas, and runs its own transaction, once per item, and on the default journal each call forces its own commit sync. [`BatchWriteItem`](Batch-Operations) amortizes all of that: one connection, one set of pragmas, and a single transaction wrapping the whole batch. On a file store that one transaction also collapses many commits (and their syncs) into one.
 
-Both effects compound, so batching is faster on **every** store — including in-memory, where there is no disk sync to save and the win comes purely from the amortized connection and transaction overhead. It is also the most robust optimization: once you batch, the WAL and checkpoint settings below barely move throughput, because there are far fewer commits to tune.
+Both effects compound, so batching is faster on **every** store — including in-memory, where there is no disk sync to save and the win comes purely from the amortized connection and transaction overhead. Batching is not a substitute for WAL, though: each batch is still a commit, so on a rollback-journal store every batch still syncs. Enable WAL *and* batch — the two compound. The checkpoint dial below still moves sustained batch throughput as well, just much less than the journal-mode choice does.
 
-The 25-item cap matches DynamoDB and is configurable — see [`WithMaxBatchWriteItems`](DI-and-Configuration) and [Batch Operations](Batch-Operations).
+Batching gains the most on tables without secondary indexes. For an index-free table a batched put is just the write. A table with a GSI or LSI reads each item's prior value and maintains its index entries per item, so an indexed table does not reach the same batch throughput.
+
+Chunk your items and send each chunk as one batch:
+
+```csharp
+foreach (var chunk in items.Chunk(25))
+{
+    var writes = chunk
+        .Select(item => new WriteRequest { PutRequest = new PutRequest { Item = item } })
+        .ToList();
+
+    await client.BatchWriteItemAsync(new BatchWriteItemRequest
+    {
+        RequestItems = new() { ["MyTable"] = writes },
+    });
+}
+```
+
+The 25-item cap matches DynamoDB. Larger batches mean fewer transactions and fewer commits, so for local bulk loads you can raise the cap and chunk larger — with diminishing returns, because per-item work (serializing each item to JSON, then the upsert) is a floor batching cannot remove:
+
+```csharp
+builder.Services.AddDynamoDbLite(o => o
+    .WithConnectionString("Data Source=myapp.db")
+    .WithWriteAheadLog()
+    .WithMaxBatchWriteItems(500)); // local bulk-load only
+```
+
+Raising the cap diverges from DynamoDB, which rejects batches over 25 — keep it for seeding and tests, not for code you also run against real DynamoDB. See [`WithMaxBatchWriteItems`](DI-and-Configuration#withmaxbatchwriteitems) and [Batch Operations](Batch-Operations).
 
 ## Leave synchronous at NORMAL
 
@@ -66,7 +93,7 @@ A checkpoint merges the WAL back into the main database file. `wal_autocheckpoin
 - **Lower** (e.g. 500) keeps the WAL small and reads and recovery quick, but checkpoints more often, and each checkpoint syncs — so writes slow down. Very low values (around 100) checkpoint so often that write latency suffers badly and turns erratic; avoid them.
 - **Higher**, or `0` to disable auto-checkpointing, makes write bursts faster but lets the WAL grow (with `0`, until a connection closes or you checkpoint manually).
 
-The default suits most workloads. Lower it only when you need a bounded, small WAL and can accept some write cost; a moderate value beats an aggressive one. If you batch your writes, this knob barely matters. Set it with [`WithPragma`](DI-and-Configuration#withpragma):
+The default suits most workloads. Lower it only when you need a bounded, small WAL and can accept some write cost; a moderate value beats an aggressive one. Batching cuts the *number* of commits but not the per-checkpoint cost, so this dial still affects sustained batch throughput — just far less than the WAL-versus-journal choice. Set it with [`WithPragma`](DI-and-Configuration#withpragma):
 
 ```csharp
 o.WithConnectionString("Data Source=myapp.db")
