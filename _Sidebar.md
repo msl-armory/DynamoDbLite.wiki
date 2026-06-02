@@ -16,6 +16,7 @@
 - [TTL](TTL)
 - [Tags and Admin](Tags-and-Admin)
 - [DI and Configuration](DI-and-Configuration)
+- [Concurrency](Concurrency)
 - [API Parity](API-Parity)
 - [FAQ](FAQ)
 

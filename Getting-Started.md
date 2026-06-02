@@ -71,7 +71,7 @@ $"Data Source=app_{Guid.NewGuid():N};Mode=Memory;Cache=Shared"
 
 Because each operation runs on its own connection, concurrent calls reach the shared database in parallel. Writes need no application-level lock: when two writers collide, the second retries until the first commits — Microsoft.Data.Sqlite drives that retry from the connection's `CommandTimeout` (default 30 s).
 
-`busy_timeout` is inert for in-memory stores. Shared-cache write conflicts raise `SQLITE_LOCKED_SHAREDCACHE`, which SQLite's busy handler does not service, so the pragma changes nothing — the command-timeout retry is what serializes writers. `busy_timeout` is the contention knob for *file-backed* stores, where conflicts surface as `SQLITE_BUSY`. See [WithPragma](DI-and-Configuration#withpragma).
+`busy_timeout` is inert for in-memory stores. Shared-cache write conflicts raise `SQLITE_LOCKED_SHAREDCACHE`, which SQLite's busy handler does not service, so the pragma changes nothing — the command-timeout retry is what serializes writers. `busy_timeout` is the contention knob for *file-backed* stores, where conflicts surface as `SQLITE_BUSY`. See [Concurrency](Concurrency) for the full model and [WithPragma](DI-and-Configuration#withpragma) for the pragma surface.
 
 A complete in-memory registration. The `busy_timeout` pragma is inert for an in-memory store but harmless, and keeps the configuration correct if the same code later targets a file:
 

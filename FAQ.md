@@ -50,6 +50,10 @@ No. `TotalSegments` and `Segment` are honored — each segment returns disjoint 
 
 If you fan out N parallel scan calls expecting roughly 1/N work each, you instead get N times the total work. Use parallel scan for result partitioning, not throughput.
 
+### Do I need a lock around concurrent writes?
+
+No. SQLite serializes writers with its single-writer lock, and Microsoft.Data.Sqlite makes a blocked writer wait and retry rather than fail — an application-level lock is redundant. How long a contender waits is governed by `CommandTimeout` for in-memory stores and `busy_timeout` for file-backed stores. See [Concurrency](Concurrency).
+
 ### Why does `IDisposable` not have an async counterpart?
 
 SQLite cleanup is synchronous. Adding `IAsyncDisposable` would wrap a synchronous call in a `ValueTask` for no actual async work. Use `using var`, not `await using`.
