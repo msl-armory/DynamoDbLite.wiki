@@ -52,6 +52,22 @@ Has no effect on in-memory stores. SQLite does not support WAL for `:memory:` da
 
 WAL is persistent on the database file once enabled. Disabling later requires an explicit `PRAGMA journal_mode=DELETE` outside this library.
 
+### WithMaxBatchWriteItems
+
+```csharp
+public DynamoDbLiteOptionsBuilder WithMaxBatchWriteItems(int maxBatchWriteItems)
+```
+
+Sets the maximum number of put/delete requests a single `BatchWriteItemAsync` call accepts. Defaults to `25` — the limit the real DynamoDB client enforces. Raise it to seed more rows per call than DynamoDB allows in production; lower it to tighten the cap. Throws `DynamoDbLiteConfigurationException` when the value is less than `1`.
+
+```csharp
+builder.Services.AddDynamoDbLite(o => o
+    .WithConnectionString("Data Source=myapp.db")
+    .WithMaxBatchWriteItems(100));
+```
+
+The cap governs only request-size validation — it does not change how writes map to SQLite or how the call batches them. See [BatchWriteItemAsync](Batch-Operations#batchwriteitemasync) for the operation itself.
+
 ### WithPragma
 
 ```csharp
@@ -107,15 +123,17 @@ Per-connection application order is: library defaults → `WithPragma` pragmas �
 ```csharp
 public sealed record DynamoDbLiteOptions(string ConnectionString, bool UseWriteAheadLog = false)
 {
+    public int MaxBatchWriteItems { get; init; } = 25;
     public IReadOnlyList<KeyValuePair<string, string>> Pragmas { get; init; } = [];
     public Action<SqliteConnection>? ConnectionInitializer { get; init; }
 }
 ```
 
-A positional record with one required parameter, one optional flag, and two optional init-only members. The positional constructor is unchanged, so existing `new DynamoDbLiteOptions(...)` calls keep working.
+A positional record with one required parameter, one optional flag, and three optional init-only members. The positional constructor is unchanged, so existing `new DynamoDbLiteOptions(...)` calls keep working.
 
 - `ConnectionString` — required. No default; consumers opt in to either an in-memory or file-based store. See [Getting Started](Getting-Started#storage-modes) for the connection string forms and the in-memory naming foot-gun.
 - `UseWriteAheadLog` — optional, defaults to `false`. Enables SQLite Write-Ahead Logging on file-backed stores; no effect on in-memory stores. The builder equivalent is [WithWriteAheadLog](#withwriteaheadlog) — same contract, including the note that WAL is persistent on the file once enabled.
+- `MaxBatchWriteItems` — optional, defaults to `25`. Caps the put/delete requests a single `BatchWriteItemAsync` accepts, matching DynamoDB's limit; raise it to exceed that limit in tests, or lower it to tighten the cap. The builder equivalent is [WithMaxBatchWriteItems](#withmaxbatchwriteitems), which additionally rejects values below `1`. Direct construction with a non-positive value is not re-validated — a value of `0` or less rejects every batch.
 - `Pragmas` — optional, defaults to empty. Per-connection pragmas applied after the library's own and before `ConnectionInitializer`; same injection-safe validation as the builder. The builder equivalent is [WithPragma](#withpragma).
 - `ConnectionInitializer` — optional, defaults to `null`. Callback run on each operational connection after `Pragmas`. The builder equivalent is [WithConnectionInitializer](#withconnectioninitializer).
 

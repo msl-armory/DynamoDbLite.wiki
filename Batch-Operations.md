@@ -91,7 +91,7 @@ var orders = response.Responses["Orders"];
 
 ## BatchWriteItemAsync
 
-Writes (put or delete) up to 25 items across one or more tables in a single call.
+Writes (put or delete) up to 25 items across one or more tables in a single call. The 25-item cap is the default and is configurable — see [Limits](#limits-1).
 
 ### Signatures
 
@@ -107,7 +107,7 @@ Task<BatchWriteItemResponse> BatchWriteItemAsync(Dictionary<string, List<WriteRe
 
 ### Limits
 
-- Maximum 25 operations total across all tables
+- Maximum 25 operations total across all tables by default. Raise or lower the cap with [`MaxBatchWriteItems`](DI-and-Configuration#withmaxbatchwriteitems) — handy for seeding more than 25 rows per call in tests
 - Duplicate keys (same table + PK + SK) are rejected
 - At least 1 table must be specified
 
@@ -177,6 +177,7 @@ await client.BatchWriteItemAsync(new BatchWriteItemRequest
 - No `ConditionExpression` support on individual write requests (matches DynamoDB; use [Transactions](Transactions) for conditional writes)
 - Duplicate key detection happens before any writes — the entire batch is rejected if duplicates are found
 - `ReturnConsumedCapacity` is accepted but ignored — the response never includes capacity data
+- The 25-operation cap matches DynamoDB but is configurable via [`MaxBatchWriteItems`](DI-and-Configuration#withmaxbatchwriteitems); raising it lets a single call exceed what real DynamoDB accepts
 
 ## Next steps
 
