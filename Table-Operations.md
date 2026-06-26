@@ -1,4 +1,4 @@
-# Table Operations
+# Table operations
 
 ## Overview
 
@@ -11,14 +11,14 @@ Creates a new table with the specified key schema, attribute definitions, and op
 ### Signatures
 
 ```csharp
-Task<CreateTableResponse> CreateTableAsync(CreateTableRequest request, CancellationToken ct = default)
+Task<CreateTableResponse> CreateTableAsync(CreateTableRequest request, CancellationToken cancellationToken = default)
 
 Task<CreateTableResponse> CreateTableAsync(
     string tableName,
     List<KeySchemaElement> keySchema,
     List<AttributeDefinition> attributeDefinitions,
     ProvisionedThroughput provisionedThroughput,
-    CancellationToken ct = default)
+    CancellationToken cancellationToken = default)
 ```
 
 ### Parameters
@@ -27,9 +27,9 @@ Task<CreateTableResponse> CreateTableAsync(
 - **KeySchema** (required) — exactly one HASH key, optionally one RANGE key
 - **AttributeDefinitions** (required) — type definitions for all key attributes (table + index keys)
 - **ProvisionedThroughput** — read/write capacity (stored but not enforced)
-- **GlobalSecondaryIndexes** — up to 5 GSIs (see [Secondary Indexes](Secondary-Indexes))
+- **GlobalSecondaryIndexes** — up to 5 GSIs (see [Secondary indexes](Secondary-Indexes))
 - **LocalSecondaryIndexes** — up to 5 LSIs (must share the table's partition key)
-- **Tags** — up to 50 key-value tags (see [Tags and Admin](Tags-and-Admin))
+- **Tags** — up to 50 key-value tags (see [Tags and admin](Tags-and-Admin))
 
 ### Example
 
@@ -75,8 +75,8 @@ Deletes a table and all its data, indexes, TTL configuration, and tags.
 ### Signatures
 
 ```csharp
-Task<DeleteTableResponse> DeleteTableAsync(DeleteTableRequest request, CancellationToken ct = default)
-Task<DeleteTableResponse> DeleteTableAsync(string tableName, CancellationToken ct = default)
+Task<DeleteTableResponse> DeleteTableAsync(DeleteTableRequest request, CancellationToken cancellationToken = default)
+Task<DeleteTableResponse> DeleteTableAsync(string tableName, CancellationToken cancellationToken = default)
 ```
 
 ### Example
@@ -91,7 +91,13 @@ await client.DeleteTableAsync("Orders");
 - Drops all index tables (GSI + LSI)
 - Removes TTL configuration
 - Removes all tags
+
+### Exceptions
+
 - Throws `ResourceNotFoundException` if the table doesn't exist
+
+### Parity notes
+
 - Deletion is synchronous — the table is gone before the call returns. The response carries `TableStatus.DELETING` to satisfy the `DeleteTableResponse` contract; no polling is needed.
 
 ## DescribeTableAsync
@@ -101,8 +107,8 @@ Returns metadata about a table including key schema, indexes, item count, and si
 ### Signatures
 
 ```csharp
-Task<DescribeTableResponse> DescribeTableAsync(DescribeTableRequest request, CancellationToken ct = default)
-Task<DescribeTableResponse> DescribeTableAsync(string tableName, CancellationToken ct = default)
+Task<DescribeTableResponse> DescribeTableAsync(DescribeTableRequest request, CancellationToken cancellationToken = default)
+Task<DescribeTableResponse> DescribeTableAsync(string tableName, CancellationToken cancellationToken = default)
 ```
 
 ### Example
@@ -134,6 +140,10 @@ Console.WriteLine(description.TableArn);         // arn:aws:dynamodb:local:00000
 | `GlobalSecondaryIndexes` | GSI descriptions (if any) |
 | `LocalSecondaryIndexes` | LSI descriptions (if any) |
 
+### Exceptions
+
+- Throws `ResourceNotFoundException` if the table doesn't exist
+
 ### Parity notes
 
 - `ItemCount` and `TableSizeBytes` are exact (DynamoDB updates these approximately every 6 hours)
@@ -146,11 +156,11 @@ Returns table names with optional pagination.
 ### Signatures
 
 ```csharp
-Task<ListTablesResponse> ListTablesAsync(CancellationToken ct = default)
-Task<ListTablesResponse> ListTablesAsync(string exclusiveStartTableName, CancellationToken ct = default)
-Task<ListTablesResponse> ListTablesAsync(string exclusiveStartTableName, int? limit, CancellationToken ct = default)
-Task<ListTablesResponse> ListTablesAsync(int? limit, CancellationToken ct = default)
-Task<ListTablesResponse> ListTablesAsync(ListTablesRequest request, CancellationToken ct = default)
+Task<ListTablesResponse> ListTablesAsync(CancellationToken cancellationToken = default)
+Task<ListTablesResponse> ListTablesAsync(string exclusiveStartTableName, CancellationToken cancellationToken = default)
+Task<ListTablesResponse> ListTablesAsync(string exclusiveStartTableName, int? limit, CancellationToken cancellationToken = default)
+Task<ListTablesResponse> ListTablesAsync(int? limit, CancellationToken cancellationToken = default)
+Task<ListTablesResponse> ListTablesAsync(ListTablesRequest request, CancellationToken cancellationToken = default)
 ```
 
 ### Example
@@ -162,11 +172,18 @@ foreach (var name in response.TableNames)
     Console.WriteLine(name);
 
 // Paginate with limit
+var allTables = new List<string>();
 var page = await client.ListTablesAsync(new ListTablesRequest { Limit = 10 });
+allTables.AddRange(page.TableNames);
+
 while (page.LastEvaluatedTableName is not null)
 {
     page = await client.ListTablesAsync(page.LastEvaluatedTableName, 10);
+    allTables.AddRange(page.TableNames);
 }
+
+foreach (var name in allTables)
+    Console.WriteLine(name);
 ```
 
 ### Parity notes
@@ -181,8 +198,8 @@ Modifies an existing table. Supports GSI creation (with backfill), GSI deletion,
 ### Signatures
 
 ```csharp
-Task<UpdateTableResponse> UpdateTableAsync(UpdateTableRequest request, CancellationToken ct = default)
-Task<UpdateTableResponse> UpdateTableAsync(string tableName, ProvisionedThroughput throughput, CancellationToken ct = default)
+Task<UpdateTableResponse> UpdateTableAsync(UpdateTableRequest request, CancellationToken cancellationToken = default)
+Task<UpdateTableResponse> UpdateTableAsync(string tableName, ProvisionedThroughput throughput, CancellationToken cancellationToken = default)
 ```
 
 ### Example: Add a GSI
@@ -237,6 +254,11 @@ await client.UpdateTableAsync(new UpdateTableRequest
 - **GSI Delete**: drops the index table and updates metadata
 - **Throughput Update**: accepted but has no effect (no throttling)
 
+### Exceptions
+
+- Throws `ResourceNotFoundException` if the table doesn't exist
+- Throws `AmazonDynamoDBException` for invalid GSI operations: creating a duplicate index name, exceeding the per-table limit of 5 GSIs, referencing a key attribute not present in `AttributeDefinitions`, or deleting an index that doesn't exist
+
 ### Parity notes
 
 - GSI creation is synchronous (no `CREATING` status transition)
@@ -245,5 +267,5 @@ await client.UpdateTableAsync(new UpdateTableRequest
 
 ## Next steps
 
-- [Item Operations](Item-Operations) — reading and writing data
-- [Secondary Indexes](Secondary-Indexes) — adding GSIs and LSIs
+- [Item operations](Item-Operations) — reading and writing data
+- [Secondary indexes](Secondary-Indexes) — adding GSIs and LSIs

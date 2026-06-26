@@ -46,12 +46,12 @@ Console.WriteLine(response.TimeToLiveDescription.TimeToLiveStatus); // ENABLED o
 Console.WriteLine(response.TimeToLiveDescription.AttributeName);     // "ExpiresAt" or null
 ```
 
-### Signatures
+## Method signatures
 
 ```csharp
-Task<DescribeTimeToLiveResponse> DescribeTimeToLiveAsync(string tableName, CancellationToken ct = default)
-Task<DescribeTimeToLiveResponse> DescribeTimeToLiveAsync(DescribeTimeToLiveRequest request, CancellationToken ct = default)
-Task<UpdateTimeToLiveResponse> UpdateTimeToLiveAsync(UpdateTimeToLiveRequest request, CancellationToken ct = default)
+Task<DescribeTimeToLiveResponse> DescribeTimeToLiveAsync(string tableName, CancellationToken cancellationToken = default)
+Task<DescribeTimeToLiveResponse> DescribeTimeToLiveAsync(DescribeTimeToLiveRequest request, CancellationToken cancellationToken = default)
+Task<UpdateTimeToLiveResponse> UpdateTimeToLiveAsync(UpdateTimeToLiveRequest request, CancellationToken cancellationToken = default)
 ```
 
 ## TTL attribute format
@@ -100,7 +100,7 @@ The cleanup:
 
 | Behavior | DynamoDB | DynamoDbLite |
 |---|---|---|
-| Deletion timing | ~48 hours after expiry | Filtered instantly at read time; physical deletion within 30 seconds |
+| Deletion timing | ~48 hours after expiry | Filtered at read time; physical cleanup runs at most once every 30 seconds per table and is triggered by reads — if a table is never read, expired items are filtered but never physically deleted |
 | Deletion visibility | Expired items may still appear | Expired items are never returned |
 | Enable/disable latency | Can take up to 1 hour | Immediate |
 | Backfill on enable | Not applicable | Scans all items and populates `ttl_epoch` |
@@ -108,5 +108,5 @@ The cleanup:
 
 ## Next steps
 
-- [Tags and Admin](Tags-and-Admin) — resource tagging, endpoints, export/import
-- [API Parity](API-Parity) — full compatibility matrix
+- [Tags and admin](Tags-and-Admin) — resource tagging, endpoints, export/import
+- [API parity](API-Parity) — full compatibility matrix

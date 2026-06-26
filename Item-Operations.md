@@ -1,4 +1,4 @@
-# Item Operations
+# Item operations
 
 ## Overview
 
@@ -28,7 +28,7 @@ Task<PutItemResponse> PutItemAsync(string tableName, Dictionary<string, Attribut
 ### Example
 
 ```csharp
-// Simple put
+// Put an item
 await client.PutItemAsync("Users", new Dictionary<string, AttributeValue>
 {
     ["UserId"] = new() { S = "user-123" },
@@ -107,6 +107,10 @@ if (response.IsItemSet)
     Console.WriteLine(response.Item["Name"].S);
 ```
 
+### Exceptions
+
+- `ResourceNotFoundException` — table doesn't exist
+
 ### Parity notes
 
 - `ConsistentRead` is accepted but all reads are strongly consistent by default (SQLite provides this naturally)
@@ -180,7 +184,7 @@ Task<UpdateItemResponse> UpdateItemAsync(string tableName, Dictionary<string, At
 - **ConditionExpression** — condition that must be true for the update to succeed
 - **ExpressionAttributeNames** / **ExpressionAttributeValues** — expression substitutions
 - **ReturnValues** — `NONE`, `ALL_OLD`, `ALL_NEW`, `UPDATED_OLD`, or `UPDATED_NEW`
-- **AttributeUpdates** — legacy API (converted to UpdateExpression internally)
+- **AttributeUpdates** — legacy API (applied directly to the item via PUT/ADD/DELETE actions, not converted to an UpdateExpression)
 
 ### UpdateExpression clauses
 
@@ -192,6 +196,8 @@ Task<UpdateItemResponse> UpdateItemAsync(string tableName, Dictionary<string, At
 | `DELETE` | `DELETE path :val` | Remove elements from a set (string sets, number sets, binary sets only) |
 
 You can combine multiple clauses in a single expression: `SET #a = :v REMOVE #b ADD #c :n DELETE #d :s`.
+
+Each clause is optional, but they must appear in the fixed order `SET` → `REMOVE` → `ADD` → `DELETE`. An expression with clauses out of this order yields a parse error.
 
 ### SET value expressions
 
@@ -318,5 +324,5 @@ ExpressionAttributeValues = new Dictionary<string, AttributeValue>
 
 ## Next steps
 
-- [Query and Scan](Query-and-Scan) — querying by key conditions and scanning
-- [Batch Operations](Batch-Operations) — reading and writing multiple items
+- [Query and scan](Query-and-Scan) — querying by key conditions and scanning
+- [Batch operations](Batch-Operations) — reading and writing multiple items

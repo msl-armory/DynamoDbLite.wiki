@@ -1,4 +1,4 @@
-# DI and Configuration
+# DI and configuration
 
 `AddDynamoDbLite` registers `IAmazonDynamoDB` as a singleton built from a validated SQLite connection string. This page covers the registration surface, the builder, the options record, and the exception type — everything that sits between your composition root and a working `DynamoDbClient`.
 
@@ -76,7 +76,7 @@ public DynamoDbLiteOptionsBuilder WithPragma(string name, string value)
 
 Adds a SQLite pragma applied to every connection the client opens for an operation, after the library's own pragmas (`synchronous=NORMAL`, `temp_store=MEMORY`). Repeatable — each call adds one `PRAGMA name=value;`. Entries run in call order, so a later call for the same pragma wins.
 
-The client's classic use is write-lock contention on file-backed stores:
+The classic case is write-lock contention on file-backed stores:
 
 ```csharp
 builder.Services.AddDynamoDbLite(o => o
@@ -131,13 +131,13 @@ public sealed record DynamoDbLiteOptions(string ConnectionString, bool UseWriteA
 
 A positional record with one required parameter, one optional flag, and three optional init-only members. The positional constructor is unchanged, so existing `new DynamoDbLiteOptions(...)` calls keep working.
 
-- `ConnectionString` — required. No default; consumers opt in to either an in-memory or file-based store. See [Getting Started](Getting-Started#storage-modes) for the connection string forms and the in-memory naming foot-gun.
+- `ConnectionString` — required. No default; consumers opt in to either an in-memory or file-backed store. See [Getting started](Getting-Started#storage-modes) for the connection string forms and the in-memory naming foot-gun.
 - `UseWriteAheadLog` — optional, defaults to `false`. Enables SQLite Write-Ahead Logging on file-backed stores; no effect on in-memory stores. The builder equivalent is [WithWriteAheadLog](#withwriteaheadlog) — same contract, including the note that WAL is persistent on the file once enabled.
 - `MaxBatchWriteItems` — optional, defaults to `25`. Caps the put/delete requests a single `BatchWriteItemAsync` accepts, matching DynamoDB's limit; raise it to exceed that limit in tests, or lower it to tighten the cap. The builder equivalent is [WithMaxBatchWriteItems](#withmaxbatchwriteitems), which additionally rejects values below `1`. Direct construction with a non-positive value is not re-validated — a value of `0` or less rejects every batch.
 - `Pragmas` — optional, defaults to empty. Per-connection pragmas applied after the library's own and before `ConnectionInitializer`; same injection-safe validation as the builder. The builder equivalent is [WithPragma](#withpragma).
 - `ConnectionInitializer` — optional, defaults to `null`. Callback run on each operational connection after `Pragmas`. The builder equivalent is [WithConnectionInitializer](#withconnectioninitializer).
 
-Setting `Pragmas` or `ConnectionInitializer` directly via the record is equivalent to the builder calls; the builder simply accumulates them. Direct construction skips the builder's eager validation, but `Pragmas` are re-validated when the client is constructed, so a malformed pragma still throws `DynamoDbLiteConfigurationException` at that point.
+Setting `Pragmas` or `ConnectionInitializer` directly via the record is equivalent to the builder calls; the builder accumulates them. Direct construction skips the builder's eager validation, but `Pragmas` are re-validated when the client is constructed, so a malformed pragma still throws `DynamoDbLiteConfigurationException` at that point.
 
 ## Connection string normalization
 
@@ -162,7 +162,7 @@ using var client = new DynamoDbClient(new DynamoDbLiteOptions(
     "Data Source=myapp.db"));
 ```
 
-See [Getting Started](Getting-Started#option-2-direct-instantiation) for the full direct-instantiation walkthrough including in-memory naming.
+See [Getting started](Getting-Started#option-2-direct-instantiation) for the full direct-instantiation walkthrough including in-memory naming.
 
 ## IConfiguration
 
@@ -176,7 +176,7 @@ builder.Services.AddDynamoDbLite(o =>
 
 ## Next steps
 
-- [Getting Started](Getting-Started) — installation and the full setup walkthrough
+- [Getting started](Getting-Started) — installation and the full setup walkthrough
 - [Performance](Performance) — when to use `WithWriteAheadLog` and `WithPragma`, and which knobs move write throughput
 - [FAQ](FAQ) — connection string and configuration gotchas
-- [API Parity](API-Parity) — what `IAmazonDynamoDB` surface is supported
+- [API parity](API-Parity) — what `IAmazonDynamoDB` surface is supported

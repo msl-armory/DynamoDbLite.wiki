@@ -1,4 +1,4 @@
-# Getting Started
+# Getting started
 
 DynamoDbLite is an in-process `IAmazonDynamoDB` backed by SQLite — use it as a drop-in replacement for DynamoDB in tests, local development, and offline-capable apps. This page walks through installation, DI registration, direct construction, and a minimal working example.
 
@@ -30,14 +30,14 @@ builder.Services.AddDynamoDbLite(o =>
     o.WithConnectionString("Data Source=myapp.db"));
 ```
 
-`AddDynamoDbLite` registers `IAmazonDynamoDB` as a singleton via `TryAddSingleton`. See [DI and Configuration](DI-and-Configuration) for the validation surface, exception types, eager-validation behavior, and notes on `IConfiguration` binding.
+`AddDynamoDbLite` registers `IAmazonDynamoDB` as a singleton via `TryAddSingleton`. See [DI and configuration](DI-and-Configuration) for the validation surface, exception types, eager-validation behavior, and notes on `IConfiguration` binding.
 
 ### Option 2: Direct instantiation
 
 ```csharp
 using DynamoDbLite;
 
-// File-based (persistent)
+// File-backed (persistent)
 using var fileClient = new DynamoDbClient(new DynamoDbLiteOptions(
     "Data Source=myapp.db"));
 
@@ -50,12 +50,12 @@ using var memoryClient = new DynamoDbClient(new DynamoDbLiteOptions(
 
 ## Storage modes
 
-| Mode | Connection String | Use Case |
+| Mode | Connection string | Use case |
 |---|---|---|
-| **In-Memory** | `Data Source=<unique-name>;Mode=Memory;Cache=Shared` | Unit tests, development |
-| **File-Based** | `Data Source=myapp.db` | Persistent storage, mobile apps |
+| **In-memory** | `Data Source=<unique-name>;Mode=Memory;Cache=Shared` | Unit tests, development |
+| **File-backed** | `Data Source=myapp.db` | Persistent storage, mobile apps |
 
-The mode is auto-detected from the connection string: `:memory:` or `Mode=Memory` selects an in-memory store; otherwise a file-based store is created. File-based stores opt into WAL (write-ahead logging) mode by setting `UseWriteAheadLog = true` on `DynamoDbLiteOptions` (or calling `WithWriteAheadLog()` on the builder). WAL is off by default; see [DI and Configuration](DI-and-Configuration#withwriteaheadlog) for the contract.
+The mode is auto-detected from the connection string: `:memory:` or `Mode=Memory` selects an in-memory store; otherwise a file-backed store is created. File-backed stores opt into WAL (write-ahead logging) mode by setting `UseWriteAheadLog = true` on `DynamoDbLiteOptions` (or calling `WithWriteAheadLog()` on the builder). WAL is off by default; see [DI and configuration](DI-and-Configuration#withwriteaheadlog) for the contract.
 
 ### In-memory: name your database
 
@@ -65,7 +65,7 @@ The `Data Source` name keys SQLite's shared cache. Two clients in the same proce
 $"Data Source=app_{Guid.NewGuid():N};Mode=Memory;Cache=Shared"
 ```
 
-`Cache=Shared` is required for in-memory mode — the library opens a fresh connection per operation and would otherwise see an empty database on every call.
+`Cache=Shared` is required for in-memory mode — the library opens a fresh connection per operation, and without it each connection would read an empty database on every call.
 
 ### In-memory: concurrency and timeouts
 
@@ -144,14 +144,14 @@ Console.WriteLine(response.Item["Name"].S); // "Alice"
 
 | Property | Type | Description |
 |---|---|---|
-| `ConnectionString` | `string` | SQLite connection string. Required — see [Storage Modes](#storage-modes) for the in-memory and file-based forms. |
-| `UseWriteAheadLog` | `bool` | Defaults to `false`. Set to `true` to enable SQLite WAL on file-backed stores. No effect on in-memory stores. See [DI and Configuration](DI-and-Configuration#withwriteaheadlog) for the full contract. |
+| `ConnectionString` | `string` | SQLite connection string. Required — see [Storage modes](#storage-modes) for the in-memory and file-backed forms. |
+| `UseWriteAheadLog` | `bool` | Defaults to `false`. Set to `true` to enable SQLite WAL on file-backed stores. No effect on in-memory stores. See [DI and configuration](DI-and-Configuration#withwriteaheadlog) for the full contract. |
 
 The connection string follows [Microsoft.Data.Sqlite connection string format](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/connection-strings). The library applies `ForeignKeys=true` when you leave it unset and otherwise uses the string as written — `Mode` and `Pooling` are preserved. Honoring `Mode` is what lets `Mode=Memory` select an in-memory store instead of being rewritten to a file.
 
 ## Next steps
 
-- [Table Operations](Table-Operations) — creating and managing tables
-- [Item Operations](Item-Operations) — reading and writing data
-- [Query and Scan](Query-and-Scan) — filtering and scanning items
-- [Secondary Indexes](Secondary-Indexes) — adding GSIs and LSIs
+- [Table operations](Table-Operations) — creating and managing tables
+- [Item operations](Item-Operations) — reading and writing data
+- [Query and scan](Query-and-Scan) — filtering and scanning items
+- [Secondary indexes](Secondary-Indexes) — adding GSIs and LSIs

@@ -2,13 +2,13 @@
 
 ## Overview
 
-DynamoDbLite supports transactional reads and writes with all-or-nothing semantics. Transactions evaluate conditions before executing any writes, and the entire operation is wrapped in a single SQLite transaction. See [DynamoDB Transactions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html) in the AWS docs.
+DynamoDbLite supports transactional reads and writes with all-or-nothing semantics. Transactions evaluate conditions before executing any writes. The pre-reads run as individual lookups outside any transaction; only the write phase is wrapped in a single SQLite transaction. See [DynamoDB Transactions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html) in the AWS docs.
 
 ## TransactWriteItemsAsync
 
 Executes up to 100 write actions atomically. All conditions are evaluated first; if any fail, no writes occur.
 
-### Signature
+### Signatures
 
 ```csharp
 Task<TransactWriteItemsResponse> TransactWriteItemsAsync(
@@ -98,7 +98,7 @@ await client.TransactWriteItemsAsync(new TransactWriteItemsRequest
 2. **Pre-read** — load existing items for condition evaluation and updates
 3. **Condition evaluation** — evaluate all ConditionExpressions; collect failures
 4. **Update expression application** — apply UpdateExpressions to produce new items
-5. **Write** — execute all puts/deletes in a single SQLite transaction
+5. **Write** — execute all puts, updates, and deletes in a single SQLite transaction
 
 ### Error handling
 
@@ -161,9 +161,9 @@ await client.TransactWriteItemsAsync(new TransactWriteItemsRequest
 
 ## TransactGetItemsAsync
 
-Retrieves up to 100 items atomically from one or more tables.
+Retrieves up to 100 items from one or more tables in a single call.
 
-### Signature
+### Signatures
 
 ```csharp
 Task<TransactGetItemsResponse> TransactGetItemsAsync(
@@ -232,7 +232,8 @@ Each `ItemResponse` in `Responses` contains an `Item` (the retrieved attributes)
 
 ## Parity notes
 
-- All conditions are evaluated atomically (single SQLite transaction)
+- Conditions are evaluated in memory after individual pre-reads, not inside the SQLite transaction
+- `TransactGetItemsAsync` performs individual reads with no wrapping SQLite transaction
 - `ClientRequestToken` idempotency uses an in-memory cache with 10-minute TTL (not persisted across restarts)
 - `ReturnConsumedCapacity` is accepted but has no effect — capacity tracking is out of scope
 - Index maintenance happens within the same transaction
@@ -243,4 +244,4 @@ Each `ItemResponse` in `Responses` contains an `Item` (the retrieved attributes)
 
 ## Next steps
 
-- [API Parity](API-Parity) — full compatibility matrix and behavioral differences
+- [API parity](API-Parity) — full compatibility matrix and behavioral differences

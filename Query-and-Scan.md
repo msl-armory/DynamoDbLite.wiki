@@ -1,4 +1,4 @@
-# Query and Scan
+# Query and scan
 
 ## Overview
 
@@ -21,7 +21,7 @@ Task<QueryResponse> QueryAsync(QueryRequest request, CancellationToken ct = defa
 - **FilterExpression** — post-retrieval filter (doesn't reduce read cost)
 - **ProjectionExpression** — comma-separated attributes to return
 - **ExpressionAttributeNames** / **ExpressionAttributeValues** — expression substitutions
-- **IndexName** — query a secondary index (see [Secondary Indexes](Secondary-Indexes))
+- **IndexName** — query a secondary index (see [Secondary indexes](Secondary-Indexes))
 - **ScanIndexForward** — `true` (default) for ascending, `false` for descending sort key order
 - **Limit** — maximum number of items to evaluate (before filtering)
 - **ExclusiveStartKey** — resume pagination from this key
@@ -97,7 +97,7 @@ do
 
 ### Numeric sort key ordering
 
-Sort keys with `ScalarAttributeType.N` (number) are ordered numerically, not lexicographically. For example, `2` comes before `10`, matching DynamoDB behavior. This is achieved via a separate `sk_num` column in SQLite.
+Sort keys with `ScalarAttributeType.N` (number) are ordered numerically, not lexicographically. For example, `2` comes before `10`, matching DynamoDB behavior. DynamoDbLite stores a separate `sk_num` column in SQLite to order them numerically.
 
 ### Select.COUNT
 
@@ -137,12 +137,12 @@ Task<ScanResponse> ScanAsync(string tableName, List<string> attributesToGet, Dic
 - **TableName** (required) — target table
 - **FilterExpression** — condition to filter results
 - **ProjectionExpression** — attributes to return
+- **ExpressionAttributeNames** / **ExpressionAttributeValues** — expression substitutions
 - **IndexName** — scan a secondary index
 - **Limit** — maximum items to evaluate
 - **ExclusiveStartKey** — resume pagination
 - **Select** — `ALL_ATTRIBUTES`, `COUNT`, or `ALL_PROJECTED_ATTRIBUTES`
-- **ExpressionAttributeNames** / **ExpressionAttributeValues** — expression substitutions
-- **ConsistentRead** — accepted but has no effect (always consistent)
+- **ConsistentRead** — accepted but has no effect on base-table scans (always consistent). Throws `AmazonDynamoDBException` when set to `true` on a GSI scan (mirroring the Query behavior)
 
 ### Example
 
@@ -200,7 +200,7 @@ var response = await client.QueryAsync(new QueryRequest
 });
 ```
 
-See [Secondary Indexes](Secondary-Indexes) for details on index projection and behavior.
+See [Secondary indexes](Secondary-Indexes) for details on index projection and behavior.
 
 ## Legacy API support
 
@@ -215,8 +215,16 @@ For `KeyConditions` only `EQ`, `LT`, `LE`, `GT`, `GE`, `BEGINS_WITH`, and `BETWE
 ## Parity notes
 
 - `ConsistentRead` is accepted but all reads are strongly consistent (SQLite behavior)
-- `ConsistentRead = true` on a GSI query throws `AmazonDynamoDBException` — matches DynamoDB, which does not support consistent reads on global secondary indexes
+- `ConsistentRead = true` on a GSI query or GSI scan throws `AmazonDynamoDBException` — matches DynamoDB, which does not support consistent reads on global secondary indexes
+- No 1 MB response-size limit: with no `Limit`, DynamoDbLite returns all matching items in a single response and only emits `LastEvaluatedKey` when you set an explicit `Limit`. DynamoDB instead auto-paginates at 1 MB even without a `Limit`
 - Parallel scan: `TotalSegments` / `Segment` partition results by FNV-1a hash of the partition key — each segment returns disjoint items. Segmentation is applied post-retrieval, so it does not reduce per-call work, and `Limit` applies to the pre-segmentation row count (a call with `Limit=100` and `TotalSegments=4` returns roughly 25 items per segment, not 100).
 - `Limit` applies before `FilterExpression` (matches DynamoDB behavior)
 - TTL-expired items are automatically filtered out of results
 - `LastEvaluatedKey` is returned whenever the number of evaluated items equals `Limit`, including on the final page. Loop callers should expect an empty `Items` on the next call when this happens.
+
+## Next steps
+
+- [Secondary indexes](Secondary-Indexes) — querying and scanning GSIs and LSIs
+- [Batch operations](Batch-Operations) — multi-item reads and writes
+- [Transactions](Transactions) — atomic reads and writes
+- [Performance](Performance) — tuning query and scan throughput

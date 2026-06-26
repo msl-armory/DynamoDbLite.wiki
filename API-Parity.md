@@ -1,8 +1,15 @@
-# API Parity
+# API parity
 
 ## Overview
 
-DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. This page documents which operations are supported, partial, stubbed, or out of scope, and highlights behavioral differences from real DynamoDB. See the [DynamoDB API Reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/) for the full AWS API specification.
+DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. This page documents which operations DynamoDbLite supports, then lists behavioral differences from real DynamoDB and known limitations. See the [DynamoDB API Reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/) for the full AWS API specification.
+
+The **Status** column in each matrix table uses these labels:
+
+- **Supported** — implemented with behavior that matches DynamoDB, except where the notes or [behavioral differences](#behavioral-differences) say otherwise.
+- **Partial** — implemented for common cases; some fields or modes are accepted but ignored, or no-op.
+- **Stubbed** — returns a fixed placeholder response so calls don't fail, but does no real work.
+- **Out of scope** — not implemented; the method throws `NotSupportedException`.
 
 ## Operation support matrix
 
@@ -25,7 +32,7 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 | `DeleteItemAsync` | **Supported** | ConditionExpression, ReturnValues (ALL_OLD) |
 | `UpdateItemAsync` | **Supported** | All UpdateExpression clauses, all ReturnValues modes |
 
-### Query & Scan
+### Query and scan
 
 | Operation | Status | Notes |
 |---|---|---|
@@ -50,7 +57,7 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 
 | Feature | Status | Notes |
 |---|---|---|
-| GSI at table creation | **Supported** | Up to 5 |
+| GSI at table creation | **Supported** | Up to 5 (DynamoDB allows up to 20) |
 | LSI at table creation | **Supported** | Up to 5 |
 | GSI via UpdateTable | **Supported** | With immediate backfill |
 | GSI deletion | **Supported** | |
@@ -73,7 +80,7 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 | `UntagResourceAsync` | **Supported** | |
 | `ListTagsOfResourceAsync` | **Supported** | |
 
-### Admin / endpoints
+### Admin and endpoints
 
 | Operation | Status | Notes |
 |---|---|---|
@@ -82,7 +89,7 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 | `DetermineServiceOperationEndpoint` | **Stubbed** | Returns `http://dynamodb.localhost` |
 | `Paginators` | **Stubbed** | Property returns `null`; iterate manually with `LastEvaluatedKey` |
 
-### Export & import
+### Export and import
 
 | Operation | Status | Notes |
 |---|---|---|
@@ -97,7 +104,7 @@ DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. 
 
 These operations are meaningless for an in-process embedded emulator and will not be implemented. Every method below throws `NotSupportedException`.
 
-Backup & restore:
+Backup and restore:
 
 - `CreateBackupAsync`
 - `DeleteBackupAsync`
@@ -108,7 +115,7 @@ Backup & restore:
 - `RestoreTableToPointInTimeAsync`
 - `UpdateContinuousBackupsAsync`
 
-Global tables & replication:
+Global tables and replication:
 
 - `CreateGlobalTableAsync`
 - `DescribeGlobalTableAsync`
@@ -153,7 +160,7 @@ Resource policies:
 | **Provisioned throughput** | Enforced; throttling on exceeded capacity | Stored but not enforced; no throttling |
 | **Consumed capacity** | Tracked and returned | Not tracked |
 | **ConsistentRead** | Eventually vs strongly consistent | All reads are strongly consistent (SQLite) |
-| **TTL deletion** | Items deleted ~48 hours after expiry; may still appear in reads | Items filtered instantly at read time; physically deleted within 30s |
+| **TTL deletion** | Items deleted ~48 hours after expiry; may still appear in reads | Items filtered at read time; background cleanup runs at most every 30s per table, triggered by reads — never physically deleted if the table is not read |
 | **TTL enable/disable** | Can take up to 1 hour | Immediate |
 | **Item count / table size** | Updated approximately every 6 hours | Updated on every write (exact) |
 | **Table ARN** | Region-specific, real account ID | `arn:aws:dynamodb:local:000000000000:table/{name}` |
@@ -173,3 +180,10 @@ Resource policies:
 - **Parallel scan caveats** — `TotalSegments` / `Segment` partition results post-retrieval. Each segment returns disjoint items, but segmentation does not reduce per-call work, and `Limit` applies to the pre-segmentation row count.
 - **Connection strings** — must follow Microsoft.Data.Sqlite format
 - **Paginators** — `IDynamoDBv2PaginatorFactory` returns `null`; the idiomatic `client.Paginators.ScanAsync(...)` pattern throws `NullReferenceException`. Iterate paginated results manually with `LastEvaluatedKey`.
+
+## See also
+
+- [Query and scan](Query-and-Scan) — pagination and parallel-scan behavior.
+- [Secondary indexes](Secondary-Indexes) — GSI and LSI support and limits.
+- [TTL](TTL) — read-time filtering and background cleanup.
+- [Concurrency](Concurrency) — strongly consistent reads and writer serialization.

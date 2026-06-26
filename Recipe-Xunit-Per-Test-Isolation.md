@@ -74,7 +74,7 @@ public sealed class UserRepositoryTests : IClassFixture<UserRepositoryFixture>
 
 When tests within a class would interfere with each other, use distinct partition keys per test — `var key = $"{nameof(Test_X)}-{Guid.NewGuid():N}";` — rather than dropping the fixture pattern.
 
-## Pattern 3: file-based with cleanup (xUnit v3 + `IAsyncLifetime`)
+## Pattern 3: file-backed with cleanup (xUnit v3 + `IAsyncLifetime`)
 
 For tests that need persistence across the test run (long-running scenarios, manual inspection of the .db file post-run), back the client with a file. Cleanup needs to dispose the client *before* deleting the file — SQLite holds an exclusive handle on the file until the connection is disposed, and on Windows `File.Delete` fails with file-in-use otherwise.
 
@@ -137,7 +137,7 @@ The `.wal` and `.shm` companion files exist only when WAL is enabled on the stor
 
 - One small set of tables, fast tests → **Pattern 1** (per-test instantiation). Simplest setup, no shared state to reason about.
 - Larger table set, dozens of tests per class → **Pattern 2** (`IClassFixture`). Pay table creation once per class.
-- Need persistence across the run, or want to inspect the .db post-run → **Pattern 3** (file-based with cleanup). Slower; only worth it when a real file is the requirement.
+- Need persistence across the run, or want to inspect the .db post-run → **Pattern 3** (file-backed with cleanup). Slower; only worth it when a real file is the requirement.
 
 In all three, the GUID-suffixed `Data Source` is what guarantees isolation across classes. Without it, the wiki's old fixed `Data Source=DynamoDbLite` literal would silently share databases across every test class in the process.
 

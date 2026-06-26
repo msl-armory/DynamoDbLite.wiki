@@ -2,23 +2,23 @@
 
 **Getting started**
 
-- [Getting Started](Getting-Started)
+- [Getting started](Getting-Started)
 - [Tutorial](Tutorial)
 
 **Reference**
 
-- [Table Operations](Table-Operations)
-- [Item Operations](Item-Operations)
-- [Query and Scan](Query-and-Scan)
-- [Batch Operations](Batch-Operations)
+- [Table operations](Table-Operations)
+- [Item operations](Item-Operations)
+- [Query and scan](Query-and-Scan)
+- [Batch operations](Batch-Operations)
 - [Transactions](Transactions)
-- [Secondary Indexes](Secondary-Indexes)
+- [Secondary indexes](Secondary-Indexes)
 - [TTL](TTL)
-- [Tags and Admin](Tags-and-Admin)
-- [DI and Configuration](DI-and-Configuration)
+- [Tags and admin](Tags-and-Admin)
+- [DI and configuration](DI-and-Configuration)
 - [Concurrency](Concurrency)
 - [Performance](Performance)
-- [API Parity](API-Parity)
+- [API parity](API-Parity)
 - [FAQ](FAQ)
 
 **Recipes**
@@ -30,8 +30,8 @@
 
 **Internals**
 
-- [Storage Architecture](Storage-Architecture)
-- [Expression Engine](Expression-Engine)
+- [Storage architecture](Storage-Architecture)
+- [Expression engine](Expression-Engine)
 
 ---
 [Repo](https://github.com/marklauter/DynamoDbLite) · [NuGet](https://www.nuget.org/packages/MSL.DynamoDbLite/)

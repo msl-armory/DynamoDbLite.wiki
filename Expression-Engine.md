@@ -1,5 +1,7 @@
 # Expression engine
 
+This page covers the expression engine internals for contributors: the parse pipeline, the supported expression types, the components that implement them, and how each expression is evaluated or translated to SQL.
+
 DynamoDbLite implements a full expression engine for DynamoDB's expression language, using the [Superpower](https://github.com/datalust/superpower) parser combinator library. All expressions are parsed into an AST and then either evaluated in-memory or translated to SQL.
 
 ## Pipeline
@@ -8,7 +10,7 @@ DynamoDbLite implements a full expression engine for DynamoDB's expression langu
 Expression string → DynamoDbTokenizer → Parser → AST → Evaluator/SQL Builder
 ```
 
-1. **Tokenize** — `DynamoDbTokenizer` breaks the raw string into `DynamoDbToken` tokens, reclassifying identifiers that match DynamoDB keywords (e.g., `AND`, `OR`, `BETWEEN`, `begins_with`).
+1. **Tokenize** — `DynamoDbTokenizer` is a static class that builds a `Tokenizer<DynamoDbToken>` via Superpower's `TokenizerBuilder`. Keyword and function tokens (for example, `AND`, `OR`, `BETWEEN`, `begins_with`) are matched directly during tokenization with `requireDelimiters: true`, ahead of the generic identifier rule — there is no separate reclassification step.
 2. **Parse** — A type-specific parser converts the token stream into an AST (record types defined in `Ast.cs`).
 3. **Evaluate or build SQL** — The AST is either evaluated in-memory against an item, or translated to SQL WHERE fragments for KeyConditionExpression.
 
@@ -26,9 +28,10 @@ Expression string → DynamoDbTokenizer → Parser → AST → Evaluator/SQL Bui
 
 | Component | File | Purpose |
 |---|---|---|
-| `DynamoDbTokenizer` | `Expressions/DynamoDbTokenizer.cs` | Tokenizes expression strings; reclassifies keywords |
-| `DynamoDbToken` | `Expressions/DynamoDbToken.cs` | Token type enum (identifier, number, string, operators, keywords) |
-| `DynamoDbReservedWords` | `Expressions/DynamoDbReservedWords.cs` | Reserved-word set the tokenizer consults during keyword reclassification |
+| `DynamoDbTokenizer` | `Expressions/DynamoDbTokenizer.cs` | Builds a `Tokenizer<DynamoDbToken>`; matches keywords and functions directly during tokenization |
+| `DynamoDbToken` | `Expressions/DynamoDbToken.cs` | Token type enum (identifier, expression attribute name, expression attribute value, number, operators, punctuation, keywords, functions) |
+| `DynamoDbReservedWords` | `Expressions/DynamoDbReservedWords.cs` | Reserved-word set used when validating attribute references |
+| `ExpressionHelper` | `Expressions/ExpressionHelper.cs` | Path utilities: `ResolvePath`, `SetAtPath`, `RemoveAtPath`, `ResolveAttributeName` |
 | `Ast` | `Expressions/Ast.cs` | AST record types for all expression nodes |
 | `ConditionExpressionParser` | `Expressions/ConditionExpressionParser.cs` | Parses ConditionExpression into AST |
 | `ConditionExpressionEvaluator` | `Expressions/ConditionExpressionEvaluator.cs` | Evaluates condition AST against an item |
@@ -51,7 +54,7 @@ All expression types support `ExpressionAttributeNames` (placeholder `#name` →
 |---|---|
 | Partition key equality | `pk = @pk` |
 | Sort key `=`, `<`, `<=`, `>`, `>=` | Comparison on `sk` (string) or `sk_num` (numeric) |
-| `begins_with(sk, :prefix)` | `sk >= @skPrefix AND sk < @skPrefixEnd` (with a `SUBSTR(sk, 1, n) = @skPrefix` fallback for prefixes that cannot be incremented, e.g. all-`￿`) |
+| `begins_with(sk, :prefix)` | `sk >= @skPrefix AND sk < @skPrefixEnd` (with a `SUBSTR(sk, 1, n) = @skPrefix` fallback for prefixes that cannot be incremented, for example all-`￿`) |
 | `sk BETWEEN :low AND :high` | `sk BETWEEN @skLow AND @skHigh` (or `sk_num BETWEEN @skLow AND @skHigh` for numeric) |
 
 Numeric sort keys use the `sk_num` column (stored as `REAL`) to preserve numeric ordering. String sort keys use the `sk` column with lexicographic ordering. `begins_with` applies only to string sort keys — numeric sort keys do not support it.
@@ -67,7 +70,7 @@ The condition expression parser and evaluator support:
 - **In**: `value IN (a, b, c)`
 - **Parentheses**: grouping with `(` and `)`
 
-`size()` returns a number suitable for comparison (e.g. `size(Items) > :n`). On a Number attribute it returns the character length of the string representation of the number — real DynamoDB rejects `size()` on `N`, so this is a deliberate deviation that lets `size()` work uniformly across types.
+`size()` returns a number suitable for comparison (for example, `size(Items) > :n`). On a Number attribute it returns the character length of the string representation of the number — real DynamoDB rejects `size()` on `N`, so this is a deliberate deviation that lets `size()` work uniformly across types.
 
 ## Update expression clauses
 
@@ -88,7 +91,7 @@ Unlike `SET`, the `ADD` and `DELETE` clauses accept only an `ExpressionAttribute
 - Unknown `ExpressionAttributeName` (`#name`) or `ExpressionAttributeValue` (`:val`) references throw `ArgumentException` during evaluation.
 - Type-mismatched arithmetic (`SET n = path + :val` where one operand is non-numeric) and `list_append` with non-list operands throw `ArgumentException`.
 
-## Next steps
+## See also
 
-- [Storage Architecture](Storage-Architecture) — SQLite schema, concurrency, class hierarchy
-- [API Parity](API-Parity) — compatibility matrix and behavioral differences
+- [Storage architecture](Storage-Architecture) — SQLite schema, concurrency, class hierarchy
+- [API parity](API-Parity) — compatibility matrix and behavioral differences

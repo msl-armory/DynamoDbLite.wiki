@@ -1,8 +1,8 @@
-# Secondary Indexes
+# Secondary indexes
 
 ## Overview
 
-DynamoDbLite supports both Global Secondary Indexes (GSI) and Local Secondary Indexes (LSI). Each index is stored as a separate SQLite table and is automatically maintained on every write operation. See [Secondary Indexes](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html) in the AWS docs.
+DynamoDbLite supports both Global Secondary Indexes (GSI) and Local Secondary Indexes (LSI). Each index is stored as a separate SQLite table and is automatically maintained on every write operation. See [Secondary indexes](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html) in the AWS docs.
 
 ## Global secondary indexes (GSI)
 
@@ -47,7 +47,7 @@ await client.CreateTableAsync(new CreateTableRequest
 
 ### Adding via UpdateTable
 
-GSIs can be added to an existing table. Existing items are backfilled immediately:
+You can add GSIs to an existing table. DynamoDbLite backfills existing items immediately:
 
 ```csharp
 await client.UpdateTableAsync(new UpdateTableRequest
@@ -95,8 +95,8 @@ await client.UpdateTableAsync(new UpdateTableRequest
 
 ### GSI constraints
 
-- Maximum 5 GSIs per table
-- ConsistentRead is not supported on GSIs (throws `AmazonDynamoDBException`)
+- Maximum 5 GSIs per table (DynamoDB's default is 20)
+- `ConsistentRead` is not supported on GSIs (throws `AmazonDynamoDBException`)
 - Index names must be unique within a table
 
 ## Local secondary indexes (LSI)
@@ -268,10 +268,11 @@ The composite primary key is `(pk, sk, table_pk, table_sk)`, which lets multiple
 
 - Index creation via `UpdateTable` is synchronous (no `CREATING` status phase)
 - Backfill happens immediately and synchronously
-- ConsistentRead on GSI throws `AmazonDynamoDBException` (matches DynamoDB)
+- GSI limit is 5 per table (DynamoDB default is 20)
+- `ConsistentRead` on GSI throws `AmazonDynamoDBException` (matches DynamoDB)
 - LSIs must be defined at table creation (matches DynamoDB)
 - Index provisioned throughput is stored but not enforced
 
 ## Next steps
 
-- [Query and Scan](Query-and-Scan) — querying and scanning indexes
+- [Query and scan](Query-and-Scan) — querying and scanning indexes

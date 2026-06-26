@@ -1,8 +1,10 @@
-# Storage Architecture
+# Storage architecture
 
 ## Overview
 
-DynamoDbLite stores all data in SQLite, using Dapper for data access. The library provides two storage implementations: in-memory (for tests and development) and file-based (for persistent storage).
+This page covers DynamoDbLite's storage internals for contributors: the SQLite schema, the two storage implementations, serialization, index maintenance, and the class hierarchy.
+
+DynamoDbLite stores all data in SQLite, using Dapper for data access. The library provides two storage implementations: in-memory (for tests and development) and file-backed (for persistent storage).
 
 ## SQLite schema
 
@@ -148,14 +150,14 @@ using var client = new DynamoDbClient(new DynamoDbLiteOptions(
     $"Data Source=app_{Guid.NewGuid():N};Mode=Memory;Cache=Shared"));
 ```
 
-The `Data Source` name keys SQLite's shared cache; two clients with the same name share one database. See [Getting Started](Getting-Started#in-memory-name-your-database) for the foot-gun and how to avoid it in tests.
+The `Data Source` name keys SQLite's shared cache; two clients with the same name share one database. See [Getting started](Getting-Started#in-memory-name-your-database) for the foot-gun and how to avoid it in tests.
 
 ### FileSqliteStore
 
 - **Connection string**: any non-memory connection string
 - **Concurrency (default)**: SQLite's default journal mode (`delete`) — exclusive locking; the writer blocks readers for the duration of the transaction. No application-level lock.
-- **Concurrency (WAL)**: when constructed with `UseWriteAheadLog = true` (or via `DynamoDbLiteOptionsBuilder.WithWriteAheadLog()`), the constructor issues `PRAGMA journal_mode=WAL` and readers proceed concurrently with a writer. WAL is persistent on the file once enabled. See [DI and Configuration](DI-and-Configuration#withwriteaheadlog).
-- **Write-lock contention**: even under WAL only one writer holds the lock at a time. To make a contending connection wait rather than fail immediately with `SQLITE_BUSY`, set `PRAGMA busy_timeout` via [WithPragma](DI-and-Configuration#withpragma) (e.g. `WithPragma("busy_timeout", "5000")`). Pragmas apply per connection.
+- **Concurrency (WAL)**: when constructed with `UseWriteAheadLog = true` (or via `DynamoDbLiteOptionsBuilder.WithWriteAheadLog()`), the constructor issues `PRAGMA journal_mode=WAL` and readers proceed concurrently with a writer. WAL is persistent on the file once enabled. See [DI and configuration](DI-and-Configuration#withwriteaheadlog).
+- **Write-lock contention**: even under WAL only one writer holds the lock at a time. To make a contending connection wait rather than fail immediately with `SQLITE_BUSY`, set `PRAGMA busy_timeout` via [WithPragma](DI-and-Configuration#withpragma) (for example, `WithPragma("busy_timeout", "5000")`). Pragmas apply per connection.
 - **Write throughput**: WAL is the main lever for file-backed write speed; see [Performance](Performance) for WAL, batching, and the checkpoint/`synchronous`/`mmap_size` knobs.
 - **Best for**: persistent storage, mobile apps, integration tests
 
@@ -166,7 +168,7 @@ var client = new DynamoDbClient(new DynamoDbLiteOptions(
 
 ### Store selection
 
-The store type is automatically selected based on the connection string:
+DynamoDbLite selects the store type from the connection string:
 
 ```
 Contains ":memory:" or "Mode=Memory" → InMemorySqliteStore
@@ -182,6 +184,18 @@ Otherwise → FileSqliteStore
 
 The JSON format matches DynamoDB's JSON representation (type descriptors like `{"S": "value"}`, `{"N": "123"}`).
 
+## Index maintenance
+
+On every write (put, delete, update, batch, transaction), DynamoDbLite:
+
+1. Loads the table's index definitions
+2. For each index, deletes the old index entry first if the item previously existed
+3. Then, if a new item is being written, extracts its index key values
+4. If the new item has the required index key attributes, upserts into the index table
+5. If the new item is missing index key attributes (sparse index), no entry is created
+
+All operations happen within the same SQLite transaction as the base table write.
+
 ## Class hierarchy
 
 ```
@@ -190,7 +204,7 @@ DynamoDbClient : IAmazonDynamoDB, IAmazonService, IDisposable  (sealed, partial)
 ├── DynamoDbClient.TableManagement.cs — CreateTable, DeleteTable, DescribeTable, ListTables, UpdateTable
 ├── DynamoDbClient.Crud.cs — PutItem, GetItem, DeleteItem, UpdateItem
 ├── DynamoDbClient.Query.cs — Query
-├── DynamoDbClient.Scan.cs — Scan (incl. parallel-scan segmentation)
+├── DynamoDbClient.Scan.cs — Scan (including parallel-scan segmentation)
 ├── DynamoDbClient.Batch.cs — BatchGetItem, BatchWriteItem
 ├── DynamoDbClient.Transactions.cs — TransactWriteItems, TransactGetItems
 ├── DynamoDbClient.Tags.cs — TagResource, UntagResource, ListTagsOfResource
@@ -200,26 +214,14 @@ DynamoDbClient : IAmazonDynamoDB, IAmazonService, IDisposable  (sealed, partial)
 ├── DynamoDbClient.Import.cs — ImportTable, DescribeImport, ListImports
 └── DynamoDbClient.Unsupported.cs — out-of-scope stubs (throw `NotSupportedException`)
 
-SqliteStore (internal abstract)
+SqliteStore : IDisposable  (internal abstract)
 ├── InMemorySqliteStore (sealed) — sentinel connection; no app lock (SQLite + driver retry)
 └── FileSqliteStore (sealed) — opt-in WAL, native SQLite concurrency
 ```
 
 `DynamoDbClient` has no base class; it implements three interfaces directly. `SqliteStore` is internal to the assembly.
 
-## Index maintenance
+## See also
 
-On every write (put, delete, update, batch, transaction), DynamoDbLite:
-
-1. Loads the table's index definitions
-2. For deletes: removes old entries from all index tables
-3. For puts/updates: extracts index key values from the new item
-4. If the item has the required index key attributes, upserts into the index table
-5. If the item is missing index key attributes (sparse index), no entry is created
-
-All operations happen within the same SQLite transaction as the base table write.
-
-## Next steps
-
-- [Expression Engine](Expression-Engine) — tokenizer, parsers, AST, evaluators
-- [API Parity](API-Parity) — compatibility matrix and behavioral differences
+- [Expression engine](Expression-Engine) — tokenizer, parsers, AST, evaluators
+- [API parity](API-Parity) — compatibility matrix and behavioral differences

@@ -1,8 +1,8 @@
-# Batch Operations
+# Batch operations
 
 ## Overview
 
-Batch operations read or write multiple items in a single call, potentially across multiple tables. `BatchWriteItemAsync` runs in a single SQLite transaction (all-or-nothing). `BatchGetItemAsync` reads each key sequentially on a shared connection — items reflect the state at read time, not a single transactional snapshot. See [Batch Operations](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html) in the AWS docs.
+Batch operations read or write multiple items in a single call, potentially across multiple tables. `BatchWriteItemAsync` runs in a single SQLite transaction (all-or-nothing). `BatchGetItemAsync` reads each key sequentially on a shared connection — items reflect the state at read time, not a single transactional snapshot. See [Batch operations](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html) in the AWS docs.
 
 ## BatchGetItemAsync
 
@@ -85,13 +85,13 @@ var orders = response.Responses["Orders"];
 - `UnprocessedKeys` is always an empty dictionary — DynamoDbLite never partially fails
 - Throws `ResourceNotFoundException` if any requested table does not exist — the entire call is rejected before any reads occur
 - TTL-expired items are filtered out
-- `ConsistentRead` is accepted per table but has no effect — all reads use the same SQLite snapshot
+- `ConsistentRead` is accepted per table but has no effect — keys are read sequentially on a shared connection, with no wrapping transaction or snapshot isolation; each read reflects committed state at the moment it executes
 - `ProjectionExpression` is applied in memory after retrieval; all attributes are read from SQLite regardless of projection (no behavioral impact, only performance)
 - `ReturnConsumedCapacity` is accepted but ignored — the response never includes capacity data
 
 ## BatchWriteItemAsync
 
-Writes (put or delete) up to 25 items across one or more tables in a single call. The 25-item cap is the default and is configurable — see [Limits](#limits-1).
+Writes (put or delete) up to 25 operations across one or more tables in a single call. The 25-operation cap is the default and is configurable — see [Limits](#limits-1).
 
 ### Signatures
 

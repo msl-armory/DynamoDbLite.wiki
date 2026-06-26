@@ -1,10 +1,10 @@
 # Concurrency
 
-DynamoDbLite needs no application-level lock. SQLite serializes writers for you, and the Microsoft.Data.Sqlite driver makes a blocked writer wait rather than fail. This page covers how that works and how to tune it.
+This page covers DynamoDbLite's concurrency model for contributors: how writes serialize, how in-memory and file-backed stores differ, and how to tune the wait. DynamoDbLite needs no application-level lock. SQLite serializes writers for you, and the Microsoft.Data.Sqlite driver makes a blocked writer wait rather than fail.
 
 ## How writes serialize
 
-DynamoDbLite opens a fresh SQLite connection per operation. Concurrent calls run on separate connections against the same database — in-memory stores share one database through `Cache=Shared` (see [Getting Started](Getting-Started#storage-modes)).
+DynamoDbLite opens a fresh SQLite connection per operation. Concurrent calls run on separate connections against the same database — in-memory stores share one database through `Cache=Shared` (see [Getting started](Getting-Started#storage-modes)).
 
 Two mechanisms combine to serialize concurrent writers:
 
@@ -33,6 +33,6 @@ In short: SQLite serializes, the driver's bounded retry makes contenders wait in
 
 ## See also
 
-- [Storage Architecture](Storage-Architecture) — the store implementations and where these locks live.
-- [DI and Configuration](DI-and-Configuration#withpragma) — `WithPragma`, `WithConnectionInitializer`, and the options surface.
+- [Storage architecture](Storage-Architecture) — the store implementations and where these locks live.
+- [DI and configuration](DI-and-Configuration#withpragma) — `WithPragma`, `WithConnectionInitializer`, and the options surface.
 - [Transactions](Transactions) — `TransactWriteItems` and transaction semantics.

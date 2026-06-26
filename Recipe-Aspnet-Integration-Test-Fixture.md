@@ -2,7 +2,7 @@
 
 You have an ASP.NET Core service that depends on `IAmazonDynamoDB` and you want integration tests that exercise the full HTTP stack against a real-shaped DynamoDB — without a container, without AWS credentials, without sharing state across tests. `WebApplicationFactory<T>` runs the app in-process; replacing the `IAmazonDynamoDB` registration with one backed by DynamoDbLite gives you a working data layer for the test run.
 
-The interesting wrinkle is the registration order. `AddDynamoDbLite` calls `TryAddSingleton`, so it does not overwrite an existing registration. To swap the production client for a test one, the test fixture must `RemoveAll<IAmazonDynamoDB>()` first, then add the DynamoDbLite registration.
+The key detail is registration order. `AddDynamoDbLite` calls `TryAddSingleton`, so it does not overwrite an existing registration. To swap the production client for a test one, the test fixture must `RemoveAll<IAmazonDynamoDB>()` first, then add the DynamoDbLite registration.
 
 ## Project setup
 
@@ -106,10 +106,10 @@ When a test sequence needs to *build on* prior state — a multi-step workflow t
 
 In-memory databases need no cleanup — disposing `WebApplicationFactory` (which xUnit does automatically when `IClassFixture` goes out of scope) disposes the underlying `DynamoDbClient`, and the GUID-keyed shared cache entry is reclaimed by the GC.
 
-For file-based fixtures (rare in integration tests), apply the cleanup pattern from [Recipe: xUnit per-test isolation](Recipe-Xunit-Per-Test-Isolation#pattern-3-file-based-with-cleanup-xunit-v3--iasynclifetime).
+For file-backed fixtures (rare in integration tests), apply the cleanup pattern from [Recipe: xUnit per-test isolation](Recipe-Xunit-Per-Test-Isolation#pattern-3-file-backed-with-cleanup-xunit-v3--iasynclifetime).
 
 ## Next steps
 
 - [Recipe: xUnit per-test isolation](Recipe-Xunit-Per-Test-Isolation) — picking the isolation pattern that matches your test shape
-- [DI and Configuration](DI-and-Configuration) — `AddDynamoDbLite` and `TryAddSingleton` semantics
-- [API Parity](API-Parity) — what your production code can rely on at test time
+- [DI and configuration](DI-and-Configuration) — `AddDynamoDbLite` and `TryAddSingleton` semantics
+- [API parity](API-Parity) — what your production code can rely on at test time

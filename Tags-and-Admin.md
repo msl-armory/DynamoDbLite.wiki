@@ -1,4 +1,6 @@
-# Tags and Admin
+# Tags and admin
+
+This page covers the administrative APIs DynamoDbLite implements: resource tagging, endpoint and limit discovery, and local file-backed export and import.
 
 ## Tags
 
@@ -71,13 +73,12 @@ DynamoDbLite uses the format `arn:aws:dynamodb:local:000000000000:table/{tableNa
 - Maximum 50 tags per resource
 - Tag key maximum length: 128 characters
 - Tag value maximum length: 256 characters
-- Table must exist (throws `ResourceNotFoundException` otherwise)
 
 ### Cleanup
 
 Tags are automatically deleted when a table is deleted.
 
-## Endpoints & limits
+## Endpoints and limits
 
 ### DescribeEndpointsAsync
 
@@ -110,9 +111,9 @@ var endpoint = client.DetermineServiceOperationEndpoint(request);
 // endpoint.URL = "http://dynamodb.localhost"
 ```
 
-## Export & import
+## Export and import
 
-DynamoDbLite supports local file-based export and import in `DYNAMODB_JSON` format. Export runs entirely in the background and returns `IN_PROGRESS` immediately. Import creates the destination table synchronously, then loads items in the background — the table exists by the time the response arrives.
+DynamoDbLite supports local file-backed export and import in `DYNAMODB_JSON` format. Export runs entirely in the background and returns `IN_PROGRESS` immediately. Import creates the destination table synchronously, then loads items in the background — the table exists by the time the response arrives.
 
 ### ExportTableToPointInTimeAsync
 
@@ -215,7 +216,17 @@ Console.WriteLine(status.ImportTableDescription.ImportStatus);
 Console.WriteLine(status.ImportTableDescription.ImportedItemCount);
 ```
 
-### Export/import parity notes
+## Parity notes
+
+**Tags**
+
+- Standalone tag operations (`TagResourceAsync`, `UntagResourceAsync`, `ListTagsOfResourceAsync`) require the table to exist (throws `ResourceNotFoundException` otherwise). This does not apply to tags passed into `CreateTableAsync`, which tags the table as part of creating it.
+
+**Endpoints and limits**
+
+- Endpoint and capacity-limit queries return static mock values, since there's no real service behind it.
+
+**Export and import**
 
 - Files are written to and read from the **local filesystem** (not S3)
 - Only `DYNAMODB_JSON` format is supported (ION is not implemented)
@@ -225,5 +236,5 @@ Console.WriteLine(status.ImportTableDescription.ImportedItemCount);
 
 ## Next steps
 
-- [Storage Architecture](Storage-Architecture) — SQLite schema, concurrency, expression engine
-- [API Parity](API-Parity) — full compatibility matrix
+- [Storage architecture](Storage-Architecture) — SQLite schema, concurrency, expression engine
+- [API parity](API-Parity) — full compatibility matrix

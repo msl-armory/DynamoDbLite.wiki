@@ -8,11 +8,11 @@ Short answers to recurring questions. For depth, follow the link in each answer.
 
 Same shape, no container. DynamoDB Local runs a Java process with a JAR; DynamoDbLite runs in-process inside your .NET host. No container start-up cost on cold tests, no docker dependency in CI, and the database lifetime is tied to the `DynamoDbClient` instance rather than a sidecar.
 
-The trade-off is parity. DynamoDB Local emulates the AWS service exhaustively; DynamoDbLite covers the surface in [API Parity](API-Parity) and stops there.
+The trade-off is parity. DynamoDB Local emulates the AWS service exhaustively; DynamoDbLite covers the surface in [API parity](API-Parity) and stops there.
 
 ### Can I run my existing test suite without changes?
 
-Mostly. The supported `IAmazonDynamoDB` surface — table management, item CRUD, query, scan, batch, transactions, secondary indexes, TTL, tags, export/import — works the same way. Behavioral differences (synchronous deletion, instant TTL filtering, no consumed-capacity tracking, post-retrieval parallel-scan partitioning) are listed in [API Parity](API-Parity).
+Mostly. The supported `IAmazonDynamoDB` surface — table management, item CRUD, query, scan, batch, transactions, secondary indexes, TTL, tags, export/import — works the same way. Behavioral differences (synchronous deletion, instant TTL filtering, no consumed-capacity tracking, post-retrieval parallel-scan partitioning) are listed in [API parity](API-Parity).
 
 If your tests use AWS SDK's `DynamoDBContext` (POCO mapping), it works against `DynamoDbClient` unchanged.
 
@@ -30,19 +30,19 @@ The `Data Source` name keys SQLite's shared cache. Two clients in the same proce
 $"Data Source=app_{Guid.NewGuid():N};Mode=Memory;Cache=Shared"
 ```
 
-See [Getting Started](Getting-Started#in-memory-name-your-database) for the full guidance and [Recipe: xUnit per-test isolation](Recipe-Xunit-Per-Test-Isolation).
+See [Getting started](Getting-Started#in-memory-name-your-database) for the full guidance and [Recipe: xUnit per-test isolation](Recipe-Xunit-Per-Test-Isolation).
 
-### When should I prefer file-based over in-memory?
+### When should I prefer file-backed over in-memory?
 
 Persistence across process restart, mobile apps that need offline storage, and integration tests that want to inspect the database from outside the test process. Otherwise prefer in-memory — it has no cleanup story to get wrong.
 
-File-based stores opt into WAL mode by setting `UseWriteAheadLog = true` on `DynamoDbLiteOptions` (or calling `WithWriteAheadLog()` on the builder). WAL is off by default; see [DI and Configuration](DI-and-Configuration#withwriteaheadlog) for the contract.
+File-backed stores opt into WAL mode by setting `UseWriteAheadLog = true` on `DynamoDbLiteOptions` (or calling `WithWriteAheadLog()` on the builder). WAL is off by default; see [DI and configuration](DI-and-Configuration#withwriteaheadlog) for the contract.
 
 ## Behavior and limits
 
 ### Why does `ConsistentRead = true` throw on a GSI?
 
-Matches DynamoDB. Strongly consistent reads are not supported on global secondary indexes; the AWS service rejects the request, and DynamoDbLite throws `AmazonDynamoDBException` with the same message. See [Secondary Indexes](Secondary-Indexes#gsi-constraints).
+Matches DynamoDB. Strongly consistent reads are not supported on global secondary indexes; the AWS service rejects the request, and DynamoDbLite throws `AmazonDynamoDBException` with the same message. See [Secondary indexes](Secondary-Indexes#gsi-constraints).
 
 ### Does parallel scan actually parallelize work?
 
@@ -72,6 +72,6 @@ Order: dispose the client, then delete the file. The test fixtures in `DynamoDbL
 
 ## Next steps
 
-- [API Parity](API-Parity) — what's supported, what's stubbed, what throws
-- [DI and Configuration](DI-and-Configuration) — registration and validation surface
-- [Getting Started](Getting-Started) — installation and first steps
+- [API parity](API-Parity) — what's supported, what's stubbed, what throws
+- [DI and configuration](DI-and-Configuration) — registration and validation surface
+- [Getting started](Getting-Started) — installation and first steps

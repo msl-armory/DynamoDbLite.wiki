@@ -26,15 +26,15 @@ builder.Services.AddDynamoDbLite(o => o
     .WithWriteAheadLog());
 ```
 
-WAL has no effect on in-memory stores, and it is persistent on the file once enabled — see [DI and Configuration](DI-and-Configuration#withwriteaheadlog) for the full contract.
+WAL has no effect on in-memory stores, and it is persistent on the file once enabled — see [DI and configuration](DI-and-Configuration#withwriteaheadlog) for the full contract.
 
 ## Batch your writes
 
-Prefer `BatchWriteItem` for bulk writes — single-call writes are the slow path. A single `PutItem` opens a pooled connection, applies the per-connection pragmas, and runs its own transaction, once per item, and on the default journal each call forces its own commit sync. [`BatchWriteItem`](Batch-Operations) amortizes all of that: one connection, one set of pragmas, and a single transaction wrapping the whole batch. On a file store that one transaction also collapses many commits (and their syncs) into one.
+Prefer `BatchWriteItem` for bulk writes — single-call writes are the slow path. A single `PutItem` opens a pooled connection, applies the per-connection pragmas, and runs its own transaction, once per item, and on the default journal each call forces its own commit sync. [`BatchWriteItem`](Batch-Operations) amortizes all of that: one connection, one set of pragmas, and a single transaction wrapping the whole batch. On a file-backed store that one transaction also collapses many commits (and their syncs) into one.
 
-Both effects compound, so batching is faster on **every** store — including in-memory, where there is no disk sync to save and the win comes purely from the amortized connection and transaction overhead. Batching is not a substitute for WAL, though: each batch is still a commit, so on a rollback-journal store every batch still syncs. Enable WAL *and* batch — the two compound. The checkpoint dial below still moves sustained batch throughput as well, just much less than the journal-mode choice does.
+Both effects compound, so batching is faster on **every** store — including in-memory, where there is no disk sync to save and the win comes purely from the amortized connection and transaction overhead. Batching is not a substitute for WAL, though: each batch is still a commit, so on a rollback-journal store every batch still syncs. Enable WAL *and* batch — the two compound. The checkpoint dial below still moves sustained batch throughput as well, though much less than the journal-mode choice does.
 
-Batching gains the most on tables without secondary indexes. For an index-free table a batched put is just the write. A table with a GSI or LSI reads each item's prior value and maintains its index entries per item, so an indexed table does not reach the same batch throughput.
+Batching gains the most on tables without secondary indexes. For an index-free table a batched put is only the write. A table with a GSI or LSI reads each item's prior value and maintains its index entries per item, so an indexed table does not reach the same batch throughput.
 
 Chunk your items and send each chunk as one batch:
 
@@ -61,7 +61,7 @@ builder.Services.AddDynamoDbLite(o => o
     .WithMaxBatchWriteItems(500)); // local bulk-load only
 ```
 
-Raising the cap diverges from DynamoDB, which rejects batches over 25 — keep it for seeding and tests, not for code you also run against real DynamoDB. See [`WithMaxBatchWriteItems`](DI-and-Configuration#withmaxbatchwriteitems) and [Batch Operations](Batch-Operations).
+Raising the cap diverges from DynamoDB, which rejects batches over 25 — keep it for seeding and tests, not for code you also run against real DynamoDB. See [`WithMaxBatchWriteItems`](DI-and-Configuration#withmaxbatchwriteitems) and [Batch operations](Batch-Operations).
 
 ## Leave synchronous at NORMAL
 
@@ -75,7 +75,7 @@ Once WAL is on, lowering `synchronous` buys almost nothing (commits already skip
 
 ## mmap_size helps reads, not writes
 
-`mmap_size` maps part of the database file into memory, so page reads avoid `read()` syscalls. That helps read-heavy file workloads; it does nothing for write throughput, because writes go through the WAL rather than the mapped region. Set it for read-dominated file stores with [`WithPragma`](DI-and-Configuration#withpragma):
+`mmap_size` maps part of the database file into memory, so page reads avoid `read()` syscalls. That helps read-heavy file workloads; it does nothing for write throughput, because writes go through the WAL rather than the mapped region. Set it for read-dominated file-backed stores with [`WithPragma`](DI-and-Configuration#withpragma):
 
 ```csharp
 builder.Services.AddDynamoDbLite(o => o
@@ -90,10 +90,10 @@ It has no effect on in-memory stores.
 
 A checkpoint merges the WAL back into the main database file. `wal_autocheckpoint` sets how many WAL pages accumulate before SQLite checkpoints automatically — the default is 1000 pages (about 4 MB at SQLite's default 4 KB page size). It is a dial between WAL size and write throughput:
 
-- **Lower** (e.g. 500) keeps the WAL small and reads and recovery quick, but checkpoints more often, and each checkpoint syncs — so writes slow down. Very low values (around 100) checkpoint so often that write latency suffers badly and turns erratic; avoid them.
+- **Lower** (for example, 500) keeps the WAL small and reads and recovery quick, but checkpoints more often, and each checkpoint syncs — so writes slow down. Very low values (around 100) checkpoint so often that write latency suffers badly and turns erratic; avoid them.
 - **Higher**, or `0` to disable auto-checkpointing, makes write bursts faster but lets the WAL grow (with `0`, until a connection closes or you checkpoint manually).
 
-The default suits most workloads. Lower it only when you need a bounded, small WAL and can accept some write cost; a moderate value beats an aggressive one. Batching cuts the *number* of commits but not the per-checkpoint cost, so this dial still affects sustained batch throughput — just far less than the WAL-versus-journal choice. Set it with [`WithPragma`](DI-and-Configuration#withpragma):
+The default suits most workloads. Lower it only when you need a bounded, small WAL and can accept the added write cost; a moderate value beats an aggressive one. Batching cuts the *number* of commits but not the per-checkpoint cost, so this dial still affects sustained batch throughput — though far less than the WAL-versus-journal choice. Set it with [`WithPragma`](DI-and-Configuration#withpragma):
 
 ```csharp
 o.WithConnectionString("Data Source=myapp.db")
@@ -103,11 +103,11 @@ o.WithConnectionString("Data Source=myapp.db")
 
 ## In-memory stores
 
-The levers above are file-store knobs. On an in-memory store WAL, `synchronous`, `mmap_size`, and `wal_autocheckpoint` are no-ops or inert — there is no journal, no file to map, and nothing to sync. In-memory writes are already fast; when you need more throughput, batch them. See [Concurrency](Concurrency) for the in-memory serialization model.
+The levers above are file-backed store knobs. On an in-memory store WAL, `synchronous`, `mmap_size`, and `wal_autocheckpoint` are no-ops or inert — there is no journal, no file to map, and nothing to sync. In-memory writes are already fast; when you need more throughput, batch them. See [Concurrency](Concurrency) for the in-memory serialization model.
 
 ## See also
 
 - [Concurrency](Concurrency) — writer serialization and tuning the wait under contention.
-- [DI and Configuration](DI-and-Configuration) — `WithWriteAheadLog`, `WithPragma`, and the options surface.
-- [Batch Operations](Batch-Operations) — `BatchWriteItem` and the batch size cap.
-- [Storage Architecture](Storage-Architecture) — the store implementations and SQLite schema.
+- [DI and configuration](DI-and-Configuration) — `WithWriteAheadLog`, `WithPragma`, and the options surface.
+- [Batch operations](Batch-Operations) — `BatchWriteItem` and the batch size cap.
+- [Storage architecture](Storage-Architecture) — the store implementations and SQLite schema.

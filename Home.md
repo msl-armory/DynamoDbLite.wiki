@@ -5,25 +5,25 @@
 
 *Another weapon from the MSL Armory*
 
-A lightweight, in-process implementation of `IAmazonDynamoDB` backed by SQLite — for local development, testing, and offline-capable apps. See the [AWS DynamoDB Developer Guide](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/) for DynamoDB concepts.
+An in-process implementation of `IAmazonDynamoDB` backed by SQLite — for local development, testing, and offline-capable apps. See the [AWS DynamoDB Developer Guide](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/) for DynamoDB concepts.
 
 ## Why DynamoDbLite?
 
 - **No AWS credentials needed** — develop and test without internet connectivity
-- **Fast testing** — in-memory or file-based SQLite, no network round-trips
+- **Fast testing** — in-memory or file-backed SQLite, no network round-trips
 - **Zero cost** — no DynamoDB provisioned capacity charges during development
-- **Drop-in replacement** — implements the `IAmazonDynamoDB` interface (see [API Parity](API-Parity) for the supported surface)
+- **Drop-in replacement** — implements the `IAmazonDynamoDB` interface (see [API parity](API-Parity) for the supported surface)
 
 ## Feature summary
 
 | Category | Status |
 |---|---|
-| [Table Operations](Table-Operations) | Supported |
+| [Table operations](Table-Operations) | Supported |
 | [Item CRUD](Item-Operations) (Put, Get, Delete, Update) | Supported |
-| [Query and Scan](Query-and-Scan) | Supported |
-| [Batch Operations](Batch-Operations) (BatchGet, BatchWrite) | Supported |
+| [Query and scan](Query-and-Scan) | Supported |
+| [Batch operations](Batch-Operations) (BatchGet, BatchWrite) | Supported |
 | [Transactions](Transactions) (TransactWrite, TransactGet) | Supported |
-| [Secondary Indexes](Secondary-Indexes) (GSI, LSI) | Supported |
+| [Secondary indexes](Secondary-Indexes) (GSI, LSI) | Supported |
 | [TTL](TTL) | Supported |
 | [Tags](Tags-and-Admin) | Supported |
 | [Export / Import](Tags-and-Admin#export--import) | Supported |
@@ -33,14 +33,14 @@ A lightweight, in-process implementation of `IAmazonDynamoDB` backed by SQLite �
 | Kinesis Streams | Out of scope |
 | PartiQL | Out of scope |
 
-See [API Parity](API-Parity) for a detailed compatibility matrix.
+See [API parity](API-Parity) for a detailed compatibility matrix.
 
 ## Quick start
 
 ```csharp
 using DynamoDbLite;
 
-// File-based
+// File-backed
 using var fileClient = new DynamoDbClient(new DynamoDbLiteOptions(
     "Data Source=myapp.db"));
 
@@ -52,38 +52,40 @@ using var memoryClient = new DynamoDbClient(new DynamoDbLiteOptions(
 For dependency injection, use the `AddDynamoDbLite` extension:
 
 ```csharp
+using DynamoDbLite;
+
 services.AddDynamoDbLite(o => o.WithConnectionString("Data Source=myapp.db"));
 ```
 
-See [DI and Configuration](DI-and-Configuration) for the full surface and [Getting Started](Getting-Started) for the setup walkthrough including the in-memory test-isolation foot-gun.
+See [DI and configuration](DI-and-Configuration) for the full surface and [Getting started](Getting-Started) for the setup walkthrough including the in-memory test-isolation foot-gun.
 
 ## Getting started
 
-- [Getting Started](Getting-Started) — installation, configuration, first steps
+- [Getting started](Getting-Started) — installation, configuration, first steps
 - [Tutorial](Tutorial) — hands-on walkthrough building a bookmarks store
 
 ## Reference
 
-- [Table Operations](Table-Operations) — CreateTable, DeleteTable, DescribeTable, ListTables, UpdateTable
-- [Item Operations](Item-Operations) — PutItem, GetItem, DeleteItem, UpdateItem
-- [Query and Scan](Query-and-Scan) — KeyConditionExpression, FilterExpression, pagination
-- [Batch Operations](Batch-Operations) — BatchGetItem, BatchWriteItem
+- [Table operations](Table-Operations) — CreateTable, DeleteTable, DescribeTable, ListTables, UpdateTable
+- [Item operations](Item-Operations) — PutItem, GetItem, DeleteItem, UpdateItem
+- [Query and scan](Query-and-Scan) — KeyConditionExpression, FilterExpression, pagination
+- [Batch operations](Batch-Operations) — BatchGetItem, BatchWriteItem
 - [Transactions](Transactions) — TransactWriteItems, TransactGetItems
-- [Secondary Indexes](Secondary-Indexes) — GSI, LSI, projection types
+- [Secondary indexes](Secondary-Indexes) — GSI, LSI, projection types
 - [TTL](TTL) — Time to Live configuration and behavior
-- [Tags and Admin](Tags-and-Admin) — tags, endpoints, limits, export/import
-- [DI and Configuration](DI-and-Configuration) — `AddDynamoDbLite`, options builder, validation, exceptions
-- [API Parity](API-Parity) — compatibility matrix and behavioral differences
+- [Tags and admin](Tags-and-Admin) — tags, endpoints, limits, export/import
+- [DI and configuration](DI-and-Configuration) — `AddDynamoDbLite`, options builder, validation, exceptions
+- [API parity](API-Parity) — compatibility matrix and behavioral differences
 - [FAQ](FAQ) — recurring questions and gotchas
 
 ## Recipes
 
 - [DynamoDBContext for tests](Recipe-DynamoDbContext-For-Tests) — POCO mapping with the AWS SDK's `DynamoDBContext`
-- [xUnit per-test isolation](Recipe-Xunit-Per-Test-Isolation) — per-test factories, class fixtures, file-based cleanup
+- [xUnit per-test isolation](Recipe-Xunit-Per-Test-Isolation) — per-test factories, class fixtures, file-backed cleanup
 - [ASP.NET Core integration test fixture](Recipe-Aspnet-Integration-Test-Fixture) — `WebApplicationFactory` with a DynamoDbLite-backed `IAmazonDynamoDB`
 - [Migrating tests off DynamoDB Local](Recipe-Migrate-From-Dynamodb-Local) — drop the container, keep the test surface
 
 ## Internals
 
-- [Storage Architecture](Storage-Architecture) — SQLite schema, concurrency, class hierarchy
-- [Expression Engine](Expression-Engine) — tokenizer, parsers, AST, evaluators
+- [Storage architecture](Storage-Architecture) — SQLite schema, concurrency, class hierarchy
+- [Expression engine](Expression-Engine) — tokenizer, parsers, AST, evaluators

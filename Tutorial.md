@@ -14,11 +14,11 @@ cd Bookmarks
 dotnet add reference ../DynamoDbLite/src/DynamoDbLite/DynamoDbLite.csproj
 ```
 
-Path adjusted for your layout. NuGet packages are not yet published; when they ship, the install becomes `dotnet add package MSL.DynamoDbLite`. See [FAQ](FAQ#what-is-msldynamodblite-versus-dynamodblite) for the publisher-prefix story.
+Adjust the path to match your layout. NuGet packages are not yet published; when they ship, the install becomes `dotnet add package MSL.DynamoDbLite`. See [FAQ](FAQ#what-is-msldynamodblite-versus-dynamodblite) for the publisher-prefix story.
 
 ## Build a client
 
-`DynamoDbClient` takes a `DynamoDbLiteOptions` record. The required parameter is a SQLite connection string — there is no default; the optional `UseWriteAheadLog` flag enables WAL on file-backed stores ([DI and Configuration](DI-and-Configuration#withwriteaheadlog)). For development, an in-memory store with a unique name is the right shape:
+`DynamoDbClient` takes a `DynamoDbLiteOptions` record. The required parameter is a SQLite connection string — there is no default; the optional `UseWriteAheadLog` flag enables WAL on file-backed stores ([DI and configuration](DI-and-Configuration#withwriteaheadlog)). For development, an in-memory store with a unique name is the right shape:
 
 ```csharp
 using DynamoDbLite;
@@ -27,7 +27,7 @@ using var client = new DynamoDbClient(new DynamoDbLiteOptions(
     $"Data Source=bookmarks_{Guid.NewGuid():N};Mode=Memory;Cache=Shared"));
 ```
 
-The `Data Source` name keys SQLite's shared cache; suffixing with a GUID gives this run an isolated database. See [Getting Started](Getting-Started#in-memory-name-your-database) for the full reasoning.
+The `Data Source` name keys SQLite's shared cache; suffixing with a GUID gives this run an isolated database. See [Getting started](Getting-Started#in-memory-name-your-database) for the full reasoning.
 
 `using var` is required — `DynamoDbClient` implements `IDisposable` (not `IAsyncDisposable`).
 
@@ -61,7 +61,7 @@ await client.CreateTableAsync(new CreateTableRequest
 });
 ```
 
-The table is `ACTIVE` immediately — no `CREATING` status to wait through. See [Table Operations](Table-Operations) for the full surface.
+The table is `ACTIVE` immediately — no `CREATING` status to wait through. See [Table operations](Table-Operations) for the full surface.
 
 ## Save and load a bookmark
 
@@ -98,7 +98,7 @@ if (response.IsItemSet)
     Console.WriteLine(response.Item["Title"].S);
 ```
 
-`response.IsItemSet` is `false` when the key is absent. See [Item Operations](Item-Operations) for conditional puts, expression updates, and projection.
+`response.IsItemSet` is `false` when the key is absent. See [Item operations](Item-Operations) for conditional puts, expression updates, and projection.
 
 ## List one user's bookmarks
 
@@ -121,7 +121,7 @@ foreach (var item in query.Items)
 
 Saving two bookmarks under `alice` and one under `bob` and querying `alice` returns the two — the third is in a different partition.
 
-The sort key supports `=`, `<`, `<=`, `>`, `>=`, `BETWEEN`, and `begins_with` — useful for prefix queries (`begins_with(Url, "https://example.com/")`). See [Query and Scan](Query-and-Scan) for the full operator set, pagination, and filter expressions.
+The sort key supports `=`, `<`, `<=`, `>`, `>=`, `BETWEEN`, and `begins_with` — useful for prefix queries (`begins_with(Url, "https://example.com/")`). See [Query and scan](Query-and-Scan) for the full operator set, pagination, and filter expressions.
 
 ## Wrap it as an isolated test
 
@@ -202,12 +202,12 @@ public sealed class BookmarksTests : IDisposable
 
 `dotnet test` runs in well under a second. Two test classes can run in parallel without seeing each other's data — each holds an independent in-memory database keyed by its GUID-suffixed `Data Source`.
 
-For richer test patterns — `IClassFixture` versus per-test instantiation, file-based fixtures, ASP.NET Core integration testing — see the [Recipes](Home#recipes) section.
+For richer test patterns — `IClassFixture` versus per-test instantiation, file-backed fixtures, ASP.NET Core integration testing — see the [Recipes](Home#recipes) section.
 
-## Where to next
+## Next steps
 
-- [Item Operations](Item-Operations) — conditional puts, update expressions, projections
-- [Query and Scan](Query-and-Scan) — operators, pagination, filter expressions, secondary indexes
-- [DI and Configuration](DI-and-Configuration) — registering with `IServiceCollection`
+- [Item operations](Item-Operations) — conditional puts, update expressions, projections
+- [Query and scan](Query-and-Scan) — operators, pagination, filter expressions, secondary indexes
+- [DI and configuration](DI-and-Configuration) — registering with `IServiceCollection`
 - [Recipe: DynamoDBContext for tests](Recipe-DynamoDbContext-For-Tests) — POCO mapping with AWS SDK's `DynamoDBContext`
-- [API Parity](API-Parity) — what's supported, what's stubbed, what throws
+- [API parity](API-Parity) — what's supported, what's stubbed, what throws
