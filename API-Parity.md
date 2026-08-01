@@ -203,7 +203,7 @@ Three behaviors match the AWS SDK and are worth knowing:
 
 - **Parallel scan caveats** — `TotalSegments` / `Segment` partition results post-retrieval. Each segment returns disjoint items, but segmentation does not reduce per-call work, and `Limit` applies to the pre-segmentation row count.
 - **Connection strings** — must follow Microsoft.Data.Sqlite format
-- **Export and import pagination** — `ListExports` and `ListImports` page by `start_time`, which is not unique. Two records created in the same tick can page such that one is skipped. Export and import are fidelity stubs rather than real features, so this stays open by decision.
+- **Export and import target the local filesystem** — the `S3Bucket` field is treated as a directory path. The operations do real work and round-trip data, but they do not talk to S3, so IAM, bucket policies, and cross-account access have no analog.
 
 ## See also
 
