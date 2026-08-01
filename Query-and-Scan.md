@@ -86,6 +86,8 @@ do
 } while (response.LastEvaluatedKey is { Count: > 0 });
 ```
 
+`client.Paginators.Query(request).Responses` drives the same loop for you. See [pagination](API-Parity#pagination) for its semantics — paginators are single-use, and the request instance you pass becomes the cursor.
+
 ### Response fields
 
 | Field | Description |
@@ -181,6 +183,8 @@ do
     // Process response.Items...
 } while (response.LastEvaluatedKey is { Count: > 0 });
 ```
+
+`client.Paginators.Scan(request).Responses` does the same. The trailing-page behavior noted below applies either way: the last page a paginator yields can be empty.
 
 ## Querying secondary indexes
 

@@ -87,7 +87,7 @@ The **Status** column in each matrix table uses these labels:
 | `DescribeEndpointsAsync` | **Stubbed** | Returns `dynamodb.localhost` |
 | `DescribeLimitsAsync` | **Stubbed** | Returns hardcoded limits (account: 80,000 R/W; table: 40,000 R/W) |
 | `DetermineServiceOperationEndpoint` | **Stubbed** | Returns `http://dynamodb.localhost` |
-| `Paginators` | **Stubbed** | Property returns `null`; iterate manually with `LastEvaluatedKey` |
+| `Paginators` | **Supported** | All seven surfaces. Single-use, matching the SDK — see [pagination](#pagination) |
 
 ### Export and import
 
@@ -151,6 +151,30 @@ Resource policies:
 - `GetResourcePolicyAsync`
 - `PutResourcePolicyAsync`
 
+## Pagination
+
+`client.Paginators` returns a factory covering all seven paged operations: `Scan`, `Query`, `ListTables`, `BatchGetItem`, `ListExports`, `ListImports`, and `ListContributorInsights`.
+
+```csharp
+await foreach (var page in client.Paginators.Scan(request).Responses)
+{
+    foreach (var item in page.Items)
+    {
+        // ...
+    }
+}
+```
+
+`ListTables` also exposes `TableNames`, which flattens table names across pages.
+
+Three behaviors match the AWS SDK and are worth knowing:
+
+- **Paginators are single-use.** Enumerating one twice throws `InvalidOperationException`. Consumption is marked when enumeration begins, so abandoning partway still consumes. For `ListTables`, `Responses` and `TableNames` are two views of one paginator — enumerating either consumes both. Call the factory again for a fresh paginator.
+- **Construction issues no call.** Building a paginator does no work, including on a disposed client. Failures surface on first enumeration.
+- **The request is the cursor.** The paginator writes continuation tokens onto the request instance you supply, so that instance is spent once it has backed an enumeration. Reusing it for a later paginator resumes where the previous one stopped. Construct a fresh request instead.
+
+`ListContributorInsights` is out of scope, so enumerating it throws `NotSupportedException`. The paginator itself still constructs.
+
 ## Behavioral differences
 
 | Behavior | DynamoDB | DynamoDbLite |
@@ -179,7 +203,7 @@ Resource policies:
 
 - **Parallel scan caveats** — `TotalSegments` / `Segment` partition results post-retrieval. Each segment returns disjoint items, but segmentation does not reduce per-call work, and `Limit` applies to the pre-segmentation row count.
 - **Connection strings** — must follow Microsoft.Data.Sqlite format
-- **Paginators** — `IDynamoDBv2PaginatorFactory` returns `null`; the idiomatic `client.Paginators.ScanAsync(...)` pattern throws `NullReferenceException`. Iterate paginated results manually with `LastEvaluatedKey`.
+- **Export and import pagination** — `ListExports` and `ListImports` page by `start_time`, which is not unique. Two records created in the same tick can page such that one is skipped. Export and import are fidelity stubs rather than real features, so this stays open by decision.
 
 ## See also
 

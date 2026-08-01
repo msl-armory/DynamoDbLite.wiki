@@ -1,4 +1,3 @@
-![DynamoDbLite](https://raw.githubusercontent.com/marklauter/DynamoDbLite/main/images/ddblite.png)
 ![MSL Armory](https://raw.githubusercontent.com/marklauter/DynamoDbLite/main/images/msl.armory.small.png "MSL Armory")
 
 # DynamoDbLite
