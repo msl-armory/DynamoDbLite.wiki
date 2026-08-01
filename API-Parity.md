@@ -175,6 +175,14 @@ Three behaviors match the AWS SDK and are worth knowing:
 
 `ListContributorInsights` is out of scope, so enumerating it throws `NotSupportedException`. The paginator itself still constructs.
 
+### Delivery guarantees
+
+Enumerating a paginator to completion returns every record the unpaged call returns, each exactly once. No record is duplicated across pages and none is skipped.
+
+This holds for `ListExports` and `ListImports` even when several records share a `start_time`. Those two sort by `start_time`, which is not unique, so their continuation token pages on `(start_time, arn)` — the arn is unique, which makes the pair a total order and the paging exactly-once regardless of ties.
+
+A page that exactly fills your `Limit` and exhausts the results ends the enumeration. `Scan` and `Query` are the exception: they can yield a final page with no items, because `LastEvaluatedKey` is returned whenever the number of evaluated items equals `Limit`. See [query and scan](Query-and-Scan#pagination) for that behavior.
+
 ## Behavioral differences
 
 | Behavior | DynamoDB | DynamoDbLite |
