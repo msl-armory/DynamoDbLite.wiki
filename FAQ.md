@@ -24,7 +24,7 @@ DynamoDbLite opens a fresh SQLite connection per operation. Without `Cache=Share
 
 ### Why does my test see another test's data?
 
-The `Data Source` name keys SQLite's shared cache. Two clients in the same process that use the same name share one database — including test classes constructed with the wiki's old fixed `Data Source=DynamoDbLite` literal. For test isolation, suffix the name with a unique value:
+The `Data Source` name keys SQLite's shared cache. Two clients in the same process that use the same name share one database, so a fixed literal like `Data Source=DynamoDbLite` leaks data between test classes. For test isolation, suffix the name with a unique value:
 
 ```csharp
 $"Data Source=app_{Guid.NewGuid():N};Mode=Memory;Cache=Shared"
@@ -68,7 +68,7 @@ Order: dispose the client, then delete the file. The test fixtures in `DynamoDbL
 
 ### What is `MSL.DynamoDbLite` versus `DynamoDbLite`?
 
-`DynamoDbLite` is the assembly name and the namespace you `using`. `MSL.DynamoDbLite` is the NuGet package id — the prefix is the publisher's. Once published, you install `MSL.DynamoDbLite`; you reference types from `DynamoDbLite`. Until then, the wiki examples use a `ProjectReference` against the source repo.
+`DynamoDbLite` is the assembly name and the namespace you `using`. `MSL.DynamoDbLite` is the NuGet package id — the prefix is the publisher's. You install `MSL.DynamoDbLite`; you reference types from `DynamoDbLite`.
 
 ## Next steps
 

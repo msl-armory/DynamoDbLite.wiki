@@ -1,6 +1,6 @@
 # Tags and admin
 
-This page covers the administrative APIs DynamoDbLite implements: resource tagging, endpoint and limit discovery, and local file-backed export and import.
+DynamoDbLite implements three administrative surfaces: resource tagging, endpoint and limit discovery, and local file-backed export and import.
 
 ## Tags
 
@@ -113,7 +113,7 @@ var endpoint = client.DetermineServiceOperationEndpoint(request);
 
 ## Export and import
 
-DynamoDbLite supports local file-backed export and import in `DYNAMODB_JSON` format. Export runs entirely in the background and returns `IN_PROGRESS` immediately. Import creates the destination table synchronously, then loads items in the background — the table exists by the time the response arrives.
+DynamoDbLite supports local file-backed export and import in `DYNAMODB_JSON` format. Both run to completion before their call returns. The responses still report `IN_PROGRESS` to match the API shape, so a caller that polls `DescribeExportAsync` or `DescribeImportAsync` sees the terminal status on its first poll.
 
 ### ExportTableToPointInTimeAsync
 
@@ -201,7 +201,7 @@ var response = await client.ImportTableAsync(new ImportTableRequest
 });
 ```
 
-The table is created synchronously before the background import begins.
+The table is created and every item loaded before the call returns.
 
 ### DescribeImportAsync / ListImportsAsync
 
@@ -231,8 +231,8 @@ Console.WriteLine(status.ImportTableDescription.ImportedItemCount);
 - Files are written to and read from the **local filesystem** (not S3)
 - Only `DYNAMODB_JSON` format is supported (ION is not implemented)
 - Compression is not supported
-- Export runs as a background task; use `DescribeExportAsync` to poll for completion
-- Import creates the table synchronously, then imports items in the background
+- Export and import complete inline; their latency lands on the caller, where real DynamoDB would return first and finish server-side
+- Both report `IN_PROGRESS` in their initial response, and `DescribeExportAsync` / `DescribeImportAsync` report the terminal status on the first poll
 
 ## Next steps
 

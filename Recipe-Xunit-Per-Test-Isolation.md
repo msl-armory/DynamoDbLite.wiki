@@ -2,7 +2,7 @@
 
 You want each xUnit test (or test class) to see a fresh, empty database, with no leakage from any other test in the run. DynamoDbLite has no built-in cleanup — isolation comes from naming. A unique `Data Source` keys SQLite's shared cache uniquely, so two clients with different names see independent in-memory databases even in the same process.
 
-The interesting wrinkle is **`SqliteConnection.ClearAllPools()`**. The static call clears the connection pool for *every* database in the process — call it from one test's teardown and you tear down the connections every other concurrent test depends on. The fix is `SqliteConnection.ClearPool(connection)` for the specific connection string only.
+The trap is **`SqliteConnection.ClearAllPools()`**. The static call clears the connection pool for *every* database in the process — call it from one test's teardown and you tear down the connections every other concurrent test depends on. The fix is `SqliteConnection.ClearPool(connection)` for the specific connection string only.
 
 ## Pattern 1: per-test instantiation (simplest)
 
@@ -139,7 +139,7 @@ The `.wal` and `.shm` companion files exist only when WAL is enabled on the stor
 - Larger table set, dozens of tests per class → **Pattern 2** (`IClassFixture`). Pay table creation once per class.
 - Need persistence across the run, or want to inspect the .db post-run → **Pattern 3** (file-backed with cleanup). Slower; only worth it when a real file is the requirement.
 
-In all three, the GUID-suffixed `Data Source` is what guarantees isolation across classes. Without it, the wiki's old fixed `Data Source=DynamoDbLite` literal would silently share databases across every test class in the process.
+In all three, the GUID-suffixed `Data Source` is what guarantees isolation across classes. A fixed literal like `Data Source=DynamoDbLite` silently shares one database across every test class in the process.
 
 ## Next steps
 

@@ -1,6 +1,6 @@
 # Concurrency
 
-This page covers DynamoDbLite's concurrency model for contributors: how writes serialize, how in-memory and file-backed stores differ, and how to tune the wait. DynamoDbLite needs no application-level lock. SQLite serializes writers for you, and the Microsoft.Data.Sqlite driver makes a blocked writer wait rather than fail.
+DynamoDbLite needs no application-level lock. SQLite serializes writers for you, and the Microsoft.Data.Sqlite driver makes a blocked writer wait rather than fail.
 
 ## How writes serialize
 
@@ -28,8 +28,6 @@ The lock class — and therefore which timeout governs the wait — depends on t
 3. **For in-memory, tune the wait with `CommandTimeout`, not `busy_timeout`.** The in-memory wait budget is the driver's retry, governed by `CommandTimeout`. Set it through the connection string's `Default Timeout` keyword — for example, `Default Timeout=5` for a five-second budget. `busy_timeout` is inert for shared-cache in-memory.
 4. **For file-backed stores, use `busy_timeout`.** There the conflict is `SQLITE_BUSY`, the busy handler is invoked, and `busy_timeout` is the right knob. Set it with [`WithPragma`](DI-and-Configuration#withpragma).
 5. **Know the failure mode.** A writer that cannot get the lock within the timeout throws `SQLITE_LOCKED` (in-memory) or `SQLITE_BUSY` (file) rather than blocking forever. The timeout is your backpressure limit, not a guarantee of eventual success.
-
-In short: SQLite serializes, the driver's bounded retry makes contenders wait instead of fail, you tune the wait per store type — `CommandTimeout` for memory, `busy_timeout` for file — and you keep transactions short.
 
 ## See also
 

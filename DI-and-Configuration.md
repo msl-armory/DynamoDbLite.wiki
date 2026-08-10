@@ -1,6 +1,6 @@
 # DI and configuration
 
-`AddDynamoDbLite` registers `IAmazonDynamoDB` as a singleton built from a validated SQLite connection string. This page covers the registration surface, the builder, the options record, and the exception type — everything that sits between your composition root and a working `DynamoDbClient`.
+`AddDynamoDbLite` registers `IAmazonDynamoDB` as a singleton built from a validated SQLite connection string.
 
 ## Overview
 
@@ -46,7 +46,7 @@ Validates `connectionString` and stores it on the builder. Throws `DynamoDbLiteC
 public DynamoDbLiteOptionsBuilder WithWriteAheadLog()
 ```
 
-Enables SQLite Write-Ahead Logging on file-backed stores. Off by default — call this to opt in. WAL lets readers proceed while a writer holds the write lock, which materially improves reader-writer concurrency on file-backed stores.
+Enables SQLite Write-Ahead Logging on file-backed stores. Off by default; call this to opt in. Under WAL, readers proceed while a writer holds the write lock, and commits skip the per-commit disk sync.
 
 Has no effect on in-memory stores. SQLite does not support WAL for `:memory:` databases and silently falls back to the `memory` journal mode.
 

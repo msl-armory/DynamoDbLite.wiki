@@ -36,6 +36,10 @@ See [API parity](API-Parity) for a detailed compatibility matrix.
 
 ## Quick start
 
+```shell
+dotnet add package MSL.DynamoDbLite
+```
+
 ```csharp
 using DynamoDbLite;
 
@@ -74,6 +78,8 @@ See [DI and configuration](DI-and-Configuration) for the full surface and [Getti
 - [TTL](TTL) — Time to Live configuration and behavior
 - [Tags and admin](Tags-and-Admin) — tags, endpoints, limits, export/import
 - [DI and configuration](DI-and-Configuration) — `AddDynamoDbLite`, options builder, validation, exceptions
+- [Concurrency](Concurrency) — writer serialization and tuning the wait under contention
+- [Performance](Performance) — WAL, batching, and the file-backed tuning knobs
 - [API parity](API-Parity) — compatibility matrix and behavioral differences
 - [FAQ](FAQ) — recurring questions and gotchas
 

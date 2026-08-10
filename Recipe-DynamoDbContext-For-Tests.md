@@ -2,21 +2,21 @@
 
 You have a repository class that uses AWS SDK's `DynamoDBContext` to map POCOs to DynamoDB items, and you want to test it without a container or AWS credentials. `DynamoDBContext` works against `DynamoDbClient` unchanged — your test fixture wraps the in-memory client in a `DynamoDBContext` and your repository code runs as-is.
 
-The interesting wrinkle is `DisableFetchingTableMetadata`. By default, `DynamoDBContext` calls `DescribeTableAsync` to learn each table's schema. DynamoDbLite serves that call from its own metadata — the call works — but disabling the fetch removes a round-trip and lets POCO attributes drive the mapping. The DynamoDbLite test fixtures set the flag; production code typically does not.
+The one setting worth changing is `DisableFetchingTableMetadata`. By default, `DynamoDBContext` calls `DescribeTableAsync` to learn each table's schema. DynamoDbLite serves that call from its own metadata — the call works — but disabling the fetch removes a round-trip and lets POCO attributes drive the mapping. The DynamoDbLite test fixtures set the flag; production code typically does not.
 
 ## Project setup
 
-NuGet packages are not yet published; reference the project directly from the source repo and let it pull `AWSSDK.DynamoDBv2` transitively:
+Install the package and let it pull `AWSSDK.DynamoDBv2` transitively:
 
 ```xml
 <ItemGroup>
-  <ProjectReference Include="..\..\DynamoDbLite\src\DynamoDbLite\DynamoDbLite.csproj" />
+  <PackageReference Include="MSL.DynamoDbLite" />
   <PackageReference Include="AWSSDK.DynamoDBv2" />
   <PackageReference Include="xunit.v3" />
 </ItemGroup>
 ```
 
-`AWSSDK.DynamoDBv2` arrives transitively, but listing it explicitly in your test project keeps the version intent clear. Once a real `MSL.DynamoDbLite` ships, swap the `ProjectReference` for `<PackageReference Include="MSL.DynamoDbLite" />`.
+`AWSSDK.DynamoDBv2` arrives transitively, but listing it explicitly in your test project keeps the version intent clear.
 
 ## Define the POCO
 

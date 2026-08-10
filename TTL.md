@@ -2,7 +2,7 @@
 
 ## Overview
 
-DynamoDbLite supports DynamoDB's Time to Live feature. When enabled, items with an expired TTL epoch are filtered out of all read operations and periodically cleaned up in the background. See [DynamoDB TTL](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html) in the AWS docs.
+DynamoDbLite supports DynamoDB's Time to Live feature. When enabled, items with an expired TTL epoch are filtered out of every read operation and reclaimed by a throttled sweep on the read path. See [DynamoDB TTL](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html) in the AWS docs.
 
 ## Enabling TTL
 
@@ -80,14 +80,16 @@ All read operations automatically filter out expired items:
 
 The filter is unconditional: `(ttl_epoch IS NULL OR ttl_epoch >= @nowEpoch)`. Items without a TTL epoch (NULL) are always included.
 
-## Background cleanup
+## Reclamation sweep
 
-After read operations, DynamoDbLite triggers a fire-and-forget background task to physically delete expired items. This cleanup is throttled to at most once every 30 seconds per table.
+Read operations run the sweep that physically deletes expired items, and they await it before returning. The sweep is throttled to at most once per table per 60 seconds, so all but one read per window returns after a dictionary lookup. Nothing runs in the background; no operation defers work past its own return.
 
-The cleanup:
+The sweep:
 1. Deletes expired rows from the `items` table
 2. Deletes expired rows from all index tables
 3. Updates the table's item count and size statistics
+
+A sweep failure is logged and swallowed — the caller's read has already succeeded, and reclamation retries on the next call outside the throttle window. `OperationCanceledException` propagates instead: the sweep shares the caller's cancellation token.
 
 ## Validation
 
@@ -100,7 +102,7 @@ The cleanup:
 
 | Behavior | DynamoDB | DynamoDbLite |
 |---|---|---|
-| Deletion timing | ~48 hours after expiry | Filtered at read time; physical cleanup runs at most once every 30 seconds per table and is triggered by reads — if a table is never read, expired items are filtered but never physically deleted |
+| Deletion timing | ~48 hours after expiry | Filtered at read time; the physical sweep runs on the read path at most once per table per 60 seconds. A table that is never read keeps filtering expired items but never reclaims their rows |
 | Deletion visibility | Expired items may still appear | Expired items are never returned |
 | Enable/disable latency | Can take up to 1 hour | Immediate |
 | Backfill on enable | Not applicable | Scans all items and populates `ttl_epoch` |

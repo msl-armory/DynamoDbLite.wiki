@@ -181,5 +181,5 @@ await client.BatchWriteItemAsync(new BatchWriteItemRequest
 
 ## Next steps
 
-- [Performance](Performance) — batching is the top write-throughput lever; it amortizes per-operation overhead across the whole batch
+- [Performance](Performance) — batching amortizes per-operation overhead across the whole batch, and compounds with WAL
 - [Transactions](Transactions) — all-or-nothing multi-item operations with conditions

@@ -2,19 +2,19 @@
 
 You'll build a **bookmarks store** â€” a small console program that saves URLs by user, fetches them back, and lists everything one user has saved. Each section adds one capability. By the end you have a runnable program plus a test that exercises the same pipeline against an isolated in-memory database.
 
-You'll need the .NET 10 SDK and a working knowledge of C#, `async`/`await`, and basic DynamoDB request shapes (key schemas, attribute values, query expressions). Every code block compiles against the current source.
+You'll need the .NET 10 SDK and a working knowledge of C#, `async`/`await`, and basic DynamoDB request shapes (key schemas, attribute values, query expressions). Every code block compiles against the current package.
 
 ## Project setup
 
-Create a console project and reference DynamoDbLite from the source repo:
+Create a console project and install DynamoDbLite:
 
 ```bash
 dotnet new console -n Bookmarks
 cd Bookmarks
-dotnet add reference ../DynamoDbLite/src/DynamoDbLite/DynamoDbLite.csproj
+dotnet add package MSL.DynamoDbLite
 ```
 
-Adjust the path to match your layout. NuGet packages are not yet published; when they ship, the install becomes `dotnet add package MSL.DynamoDbLite`. See [FAQ](FAQ#what-is-msldynamodblite-versus-dynamodblite) for the publisher-prefix story.
+The package id carries a publisher prefix; the namespace you `using` does not. See [FAQ](FAQ#what-is-msldynamodblite-versus-dynamodblite) for the details.
 
 ## Build a client
 
@@ -130,7 +130,7 @@ The same code runs as an xUnit test. The only change is the connection string â€
 ```bash
 dotnet new xunit -n Bookmarks.Tests
 cd Bookmarks.Tests
-dotnet add reference ../DynamoDbLite/src/DynamoDbLite/DynamoDbLite.csproj
+dotnet add package MSL.DynamoDbLite
 dotnet add reference ../Bookmarks/Bookmarks.csproj
 ```
 

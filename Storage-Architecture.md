@@ -2,9 +2,7 @@
 
 ## Overview
 
-This page covers DynamoDbLite's storage internals for contributors: the SQLite schema, the two storage implementations, serialization, index maintenance, and the class hierarchy.
-
-DynamoDbLite stores all data in SQLite, using Dapper for data access. The library provides two storage implementations: in-memory (for tests and development) and file-backed (for persistent storage).
+DynamoDbLite stores all data in SQLite, using Dapper for data access. There are two storage implementations: in-memory, for tests and development, and file-backed, for persistent storage.
 
 ## SQLite schema
 
@@ -136,7 +134,7 @@ CREATE TABLE IF NOT EXISTS imports (
 
 All store connections share the same connection-string handling via `SqliteConnectionStringBuilder`: the library applies `ForeignKeys=true` when the caller leaves it unset and otherwise uses the string as written. `Mode` and `Pooling` are preserved — forcing `Mode` would rewrite a caller's `Mode=Memory` into a file-backed store, so the library leaves it alone.
 
-The two stores differ in how concurrent writers are serialized and tuned — see [Concurrency](Concurrency) for the model and best practices; the essentials are summarized per store below.
+The two stores differ in how concurrent writers are serialized and tuned. Each store's essentials are below; see [Concurrency](Concurrency) for the full model.
 
 ### InMemorySqliteStore
 

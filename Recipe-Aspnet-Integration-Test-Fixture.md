@@ -6,18 +6,18 @@ The key detail is registration order. `AddDynamoDbLite` calls `TryAddSingleton`,
 
 ## Project setup
 
-NuGet packages are not yet published; the integration test project references DynamoDbLite from source alongside the web project and test packages:
+The integration test project references DynamoDbLite alongside the web project and test packages:
 
 ```xml
 <ItemGroup>
-  <ProjectReference Include="..\..\DynamoDbLite\src\DynamoDbLite\DynamoDbLite.csproj" />
+  <PackageReference Include="MSL.DynamoDbLite" />
   <ProjectReference Include="..\MyApi\MyApi.csproj" />
   <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
   <PackageReference Include="xunit.v3" />
 </ItemGroup>
 ```
 
-`Microsoft.AspNetCore.Mvc.Testing` ships `WebApplicationFactory<TEntryPoint>` and the `TestServer` it spins up. Once `MSL.DynamoDbLite` ships, swap the `ProjectReference` for `<PackageReference Include="MSL.DynamoDbLite" />`.
+`Microsoft.AspNetCore.Mvc.Testing` ships `WebApplicationFactory<TEntryPoint>` and the `TestServer` it spins up.
 
 ## The fixture
 

@@ -2,7 +2,7 @@
 
 ## Overview
 
-DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. This page documents which operations DynamoDbLite supports, then lists behavioral differences from real DynamoDB and known limitations. See the [DynamoDB API Reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/) for the full AWS API specification.
+DynamoDbLite implements the `IAmazonDynamoDB` interface from AWSSDK.DynamoDBv2. See the [DynamoDB API Reference](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/) for the full AWS API specification.
 
 The **Status** column in each matrix table uses these labels:
 
@@ -167,7 +167,7 @@ await foreach (var page in client.Paginators.Scan(request).Responses)
 
 `ListTables` also exposes `TableNames`, which flattens table names across pages.
 
-Three behaviors match the AWS SDK and are worth knowing:
+Three behaviors match the AWS SDK:
 
 - **Paginators are single-use.** Enumerating one twice throws `InvalidOperationException`. Consumption is marked when enumeration begins, so abandoning partway still consumes. For `ListTables`, `Responses` and `TableNames` are two views of one paginator — enumerating either consumes both. Call the factory again for a fresh paginator.
 - **Construction issues no call.** Building a paginator does no work, including on a disposed client. Failures surface on first enumeration.
@@ -192,11 +192,12 @@ A page that exactly fills your `Limit` and exhausts the results ends the enumera
 | **Provisioned throughput** | Enforced; throttling on exceeded capacity | Stored but not enforced; no throttling |
 | **Consumed capacity** | Tracked and returned | Not tracked |
 | **ConsistentRead** | Eventually vs strongly consistent | All reads are strongly consistent (SQLite) |
-| **TTL deletion** | Items deleted ~48 hours after expiry; may still appear in reads | Items filtered at read time; background cleanup runs at most every 30s per table, triggered by reads — never physically deleted if the table is not read |
+| **TTL deletion** | Items deleted ~48 hours after expiry; may still appear in reads | Items filtered at read time; the reclamation sweep runs inline on the read path at most once per table per 60s, so a table that is never read never reclaims expired rows |
 | **TTL enable/disable** | Can take up to 1 hour | Immediate |
 | **Item count / table size** | Updated approximately every 6 hours | Updated on every write (exact) |
 | **Table ARN** | Region-specific, real account ID | `arn:aws:dynamodb:local:000000000000:table/{name}` |
 | **Export/Import** | S3-based | Local filesystem (the `S3Bucket` field is reused as a directory path) |
+| **Export/Import timing** | Continues server-side after the response | Runs inline; the response still reports `IN_PROGRESS`, and the first `Describe` poll reports the terminal status |
 | **Export/Import format** | DYNAMODB_JSON and ION | DYNAMODB_JSON only |
 | **Parallel scan** | Supports segments for parallelism | Segments honored but applied post-retrieval — partitions results, does not reduce per-call work; `Limit` counts pre-segmentation |
 | **Idempotency token** | Persisted server-side | In-memory cache with 10-minute TTL |
@@ -217,5 +218,5 @@ A page that exactly fills your `Limit` and exhausts the results ends the enumera
 
 - [Query and scan](Query-and-Scan) — pagination and parallel-scan behavior.
 - [Secondary indexes](Secondary-Indexes) — GSI and LSI support and limits.
-- [TTL](TTL) — read-time filtering and background cleanup.
+- [TTL](TTL) — read-time filtering and the reclamation sweep.
 - [Concurrency](Concurrency) — strongly consistent reads and writer serialization.

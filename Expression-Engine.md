@@ -1,8 +1,6 @@
 # Expression engine
 
-This page covers the expression engine internals for contributors: the parse pipeline, the supported expression types, the components that implement them, and how each expression is evaluated or translated to SQL.
-
-DynamoDbLite implements a full expression engine for DynamoDB's expression language, using the [Superpower](https://github.com/datalust/superpower) parser combinator library. All expressions are parsed into an AST and then either evaluated in-memory or translated to SQL.
+DynamoDbLite implements DynamoDB's expression language with the [Superpower](https://github.com/datalust/superpower) parser combinator library. Every expression is parsed into an AST and then either evaluated in-memory or translated to SQL.
 
 ## Pipeline
 

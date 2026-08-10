@@ -1,23 +1,20 @@
 # Getting started
 
-DynamoDbLite is an in-process `IAmazonDynamoDB` backed by SQLite — use it as a drop-in replacement for DynamoDB in tests, local development, and offline-capable apps. This page walks through installation, DI registration, direct construction, and a minimal working example.
+DynamoDbLite is an in-process `IAmazonDynamoDB` backed by SQLite. Use it as a drop-in replacement for DynamoDB in tests, local development, and offline-capable apps.
 
 Built against [AWSSDK.DynamoDBv2](https://www.nuget.org/packages/AWSSDK.DynamoDBv2) v4 on .NET 10. See the [AWS DynamoDB Developer Guide](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/) for DynamoDB concepts.
 
 ## Prerequisites
 
 - .NET 10 SDK
-- Source reference — NuGet packages are not yet published
 
 ## Installation
 
-Add a project reference to DynamoDbLite:
-
-```xml
-<ProjectReference Include="..\DynamoDbLite\src\DynamoDbLite\DynamoDbLite.csproj" />
+```shell
+dotnet add package MSL.DynamoDbLite
 ```
 
-The DI extension (`AddDynamoDbLite`) ships in the same project — no separate package. Once published, the package is available on NuGet as `MSL.DynamoDbLite`.
+The DI extension (`AddDynamoDbLite`) ships in the same package — no separate install. The package id is `MSL.DynamoDbLite`; the assembly and namespace are `DynamoDbLite`.
 
 ## Setup
 
@@ -46,7 +43,7 @@ using var memoryClient = new DynamoDbClient(new DynamoDbLiteOptions(
     $"Data Source=app_{Guid.NewGuid():N};Mode=Memory;Cache=Shared"));
 ```
 
-`DynamoDbLiteOptions.ConnectionString` is required — there is no default. `DynamoDbClient` implements `IDisposable` but **not** `IAsyncDisposable` — use `using var`, not `await using`. Or let the DI container manage its lifetime.
+`DynamoDbLiteOptions.ConnectionString` is required; there is no default. `DynamoDbClient` implements `IDisposable` but **not** `IAsyncDisposable`, so use `using var`, not `await using`. Or let the DI container manage its lifetime.
 
 ## Storage modes
 
@@ -59,7 +56,7 @@ The mode is auto-detected from the connection string: `:memory:` or `Mode=Memory
 
 ### In-memory: name your database
 
-The `Data Source` name keys SQLite's shared cache. Two clients in the same process with the same name share one in-memory database — useful when intentional, hazardous when not. For test isolation, suffix the name with a unique value:
+The `Data Source` name keys SQLite's shared cache. Two clients in the same process with the same name share one in-memory database. For test isolation, suffix the name with a unique value:
 
 ```csharp
 $"Data Source=app_{Guid.NewGuid():N};Mode=Memory;Cache=Shared"
@@ -71,7 +68,7 @@ $"Data Source=app_{Guid.NewGuid():N};Mode=Memory;Cache=Shared"
 
 Because each operation runs on its own connection, concurrent calls reach the shared database in parallel. Writes need no application-level lock: when two writers collide, the second retries until the first commits — Microsoft.Data.Sqlite drives that retry from the connection's `CommandTimeout` (default 30 s).
 
-`busy_timeout` is inert for in-memory stores. Shared-cache write conflicts raise `SQLITE_LOCKED_SHAREDCACHE`, which SQLite's busy handler does not service, so the pragma changes nothing — the command-timeout retry is what serializes writers. `busy_timeout` is the contention knob for *file-backed* stores, where conflicts surface as `SQLITE_BUSY`. See [Concurrency](Concurrency) for the full model and [WithPragma](DI-and-Configuration#withpragma) for the pragma surface.
+`busy_timeout` is inert for in-memory stores. Shared-cache write conflicts raise `SQLITE_LOCKED_SHAREDCACHE`, which SQLite's busy handler does not service, so the pragma changes nothing. The command-timeout retry is what serializes writers. `busy_timeout` is the contention knob for *file-backed* stores, where conflicts surface as `SQLITE_BUSY`. See [Concurrency](Concurrency) for the full model and [WithPragma](DI-and-Configuration#withpragma) for the pragma surface.
 
 A complete in-memory registration. The `busy_timeout` pragma is inert for an in-memory store but harmless, and keeps the configuration correct if the same code later targets a file:
 

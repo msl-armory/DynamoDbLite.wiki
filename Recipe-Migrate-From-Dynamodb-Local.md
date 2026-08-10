@@ -2,7 +2,7 @@
 
 You have a test suite that points at DynamoDB Local — running in a Docker container, started by Testcontainers or a docker-compose sidecar — and you want to drop the container dependency. The change is small in the test code (swap one client construction) and substantial in the test infrastructure (the entire container lifecycle goes away).
 
-The interesting wrinkle is **what's actually different at the API level**. DynamoDB Local emulates the AWS service exhaustively; DynamoDbLite covers the surface in [API parity](API-Parity) and stops there. Most test suites need none of the gaps — but if yours uses DynamoDB Streams, Backup & Restore, or PartiQL, the migration ends there.
+What changes is the API surface you can rely on. DynamoDB Local emulates the AWS service exhaustively; DynamoDbLite covers the surface in [API parity](API-Parity) and stops there. Most test suites need none of the gaps — but if yours uses DynamoDB Streams, Backup & Restore, or PartiQL, the migration ends there.
 
 ## What you remove
 

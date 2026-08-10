@@ -1,8 +1,8 @@
 # Performance
 
-This page covers how to make file-backed DynamoDbLite fast. In-memory stores are already fast enough for most tests; the levers here matter when you persist to a file. They are listed roughly in order of impact.
+In-memory stores are already fast enough for most tests. The levers below matter when you persist to a file, and they are listed roughly in order of impact.
 
-For the writer-serialization model and how to tune waiting under contention (`busy_timeout`, `CommandTimeout`), see [Concurrency](Concurrency) — this page is about throughput, not locking.
+For the writer-serialization model and how to tune waiting under contention (`busy_timeout`, `CommandTimeout`), see [Concurrency](Concurrency).
 
 ## The short version
 
@@ -16,7 +16,7 @@ For the writer-serialization model and how to tune waiting under contention (`bu
 
 By default a file-backed store uses SQLite's rollback (`delete`) journal, which forces a disk sync on every commit. Because DynamoDbLite runs each write as its own transaction, that is a sync per write — the dominant cost of file-backed writes.
 
-Write-Ahead Logging removes it. Under WAL at the default `synchronous=NORMAL`, commits append to the WAL and sync only at checkpoints, so individual writes get dramatically cheaper. WAL also lets readers proceed alongside a writer (see [Concurrency](Concurrency)).
+Write-Ahead Logging removes it. Under WAL at the default `synchronous=NORMAL`, commits append to the WAL and sync only at checkpoints, so an individual write no longer pays for a disk sync. WAL also lets readers proceed alongside a writer (see [Concurrency](Concurrency)).
 
 Turn it on with [`WithWriteAheadLog()`](DI-and-Configuration#withwriteaheadlog):
 
@@ -32,7 +32,7 @@ WAL has no effect on in-memory stores, and it is persistent on the file once ena
 
 Prefer `BatchWriteItem` for bulk writes — single-call writes are the slow path. A single `PutItem` opens a pooled connection, applies the per-connection pragmas, and runs its own transaction, once per item, and on the default journal each call forces its own commit sync. [`BatchWriteItem`](Batch-Operations) amortizes all of that: one connection, one set of pragmas, and a single transaction wrapping the whole batch. On a file-backed store that one transaction also collapses many commits (and their syncs) into one.
 
-Both effects compound, so batching is faster on **every** store — including in-memory, where there is no disk sync to save and the win comes purely from the amortized connection and transaction overhead. Batching is not a substitute for WAL, though: each batch is still a commit, so on a rollback-journal store every batch still syncs. Enable WAL *and* batch — the two compound. The checkpoint dial below still moves sustained batch throughput as well, though much less than the journal-mode choice does.
+Both effects compound, so batching is faster on **every** store — including in-memory, where there is no disk sync to save and the win comes purely from the amortized connection and transaction overhead. Batching is not a substitute for WAL: each batch is still a commit, so on a rollback-journal store every batch still syncs. Enable WAL *and* batch. The checkpoint dial below moves sustained batch throughput too, though much less than the journal-mode choice does.
 
 Batching gains the most on tables without secondary indexes. For an index-free table a batched put is only the write. A table with a GSI or LSI reads each item's prior value and maintains its index entries per item, so an indexed table does not reach the same batch throughput.
 
