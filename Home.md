@@ -31,6 +31,7 @@ An in-process implementation of `IAmazonDynamoDB` backed by SQLite — for local
 | Global Tables | Out of scope |
 | Kinesis Streams | Out of scope |
 | PartiQL | Out of scope |
+| Vector search | Out of scope |
 
 See [API parity](API-Parity) for a detailed compatibility matrix.
 

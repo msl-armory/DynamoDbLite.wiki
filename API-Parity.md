@@ -151,6 +151,10 @@ Resource policies:
 - `GetResourcePolicyAsync`
 - `PutResourcePolicyAsync`
 
+Vector search:
+
+- `SearchVectorsAsync` — vector similarity search needs an approximate-nearest-neighbor index and configurable distance functions (`COSINE`, `EUCLIDEAN`, `DOT_PRODUCT`), which SQLite has no analog for. Added to `IAmazonDynamoDB` in AWSSDK.DynamoDBv2 4.0.103.
+
 ## Pagination
 
 `client.Paginators` returns a factory covering all seven paged operations: `Scan`, `Query`, `ListTables`, `BatchGetItem`, `ListExports`, `ListImports`, and `ListContributorInsights`.
