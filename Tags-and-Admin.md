@@ -202,13 +202,13 @@ var response = await client.ImportTableAsync(new ImportTableRequest
 });
 ```
 
-The table is created, the import is recorded, and the items are loaded before the call returns. If the table already exists, or a concurrent request creates it first, the call throws `ResourceInUseException` and records no import.
+The table is created, the import is recorded, and the items are loaded before the call returns. The table name must follow the [naming rule](Table-Operations#validation), checked before anything is created. If the table already exists, or a concurrent request creates it first, the call throws `ResourceInUseException` and records no import.
 
 `InputCompressionType` accepts `GZIP`, `ZSTD`, and `NONE`, as in AWS; unset means `NONE`. Any other value throws `AmazonDynamoDBException` with `ErrorCode` `ValidationException` before the table or the import record is created. A DynamoDbLite export writes uncompressed `.json` files, so you import it as `NONE`. A real DynamoDB export writes `.json.gz` files, so you import it as `GZIP`.
 
 Every file in each export's `data/` directory is read, as AWS reads every object under the prefix. A stray file there is read like any data file: its valid DynamoDB JSON lines import, and each other line counts as an invalid item. Hidden files and dot-files are skipped.
 
-An invalid item is logged, counted, and skipped, and the import continues. An item is invalid when its line isn't JSON, isn't an object, has no `Item`, or holds a malformed or repeated attribute. An item that `PutItem` rejects, for example for a missing or mistyped key, is also invalid. If any item is skipped, the import ends with:
+An invalid item is logged, counted, and skipped, and the import continues. An item is invalid when its line isn't JSON, isn't an object, has no `Item`, or holds a malformed or repeated attribute. An item that `PutItem` rejects with `ValidationException` is also invalid. Examples are a missing key, a malformed number key, a mistyped table or index key, and any other broken [item rule](Item-Operations#item-validation). Only items that fail with `ValidationException` are skipped. If any item is skipped, the import ends with:
 
 - `ImportStatus` `FAILED`
 - `FailureCode` `ItemValidationError`

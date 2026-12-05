@@ -85,9 +85,11 @@ Unlike `SET`, the `ADD` and `DELETE` clauses accept only an `ExpressionAttribute
 
 ## Error handling
 
-- Tokenization or parse failures throw a Superpower `ParseException` describing the position and expected token.
-- Unknown `ExpressionAttributeName` (`#name`) or `ExpressionAttributeValue` (`:val`) references throw `ArgumentException` during evaluation.
-- Type-mismatched arithmetic (`SET n = path + :val` where one operand is non-numeric) and `list_append` with non-list operands throw `ArgumentException`.
+Expression errors throw `AmazonDynamoDBException` with `ErrorCode` `ValidationException` and DynamoDB's message. See [API parity](API-Parity#validation-errors).
+
+- Tokenization or parse failures throw `Invalid <expression kind>: Syntax error; ...`, followed by the Superpower parser's message giving the position and expected token. The `ParseException` is the inner exception.
+- Undefined `ExpressionAttributeName` (`#name`) or `ExpressionAttributeValue` (`:val`) references throw during evaluation.
+- Type-mismatched arithmetic (`SET n = path + :val` where one operand is non-numeric) and `list_append` with non-list operands throw `Invalid UpdateExpression: Incorrect operand type for operator or function; ...`.
 
 ## See also
 

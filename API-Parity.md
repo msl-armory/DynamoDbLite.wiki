@@ -21,7 +21,7 @@ The **Status** column in each matrix table uses these labels:
 | `DeleteTableAsync` | **Supported** | Synchronous deletion |
 | `DescribeTableAsync` | **Supported** | Exact item count and size |
 | `ListTablesAsync` | **Supported** | All overloads |
-| `UpdateTableAsync` | **Partial** | GSI create/delete; throughput and billing-mode changes accepted but no-op; other UpdateTable fields silently ignored |
+| `UpdateTableAsync` | **Partial** | GSI create/delete; throughput and billing-mode changes accepted but no-op; other UpdateTable fields silently ignored. A request with nothing to update throws `ValidationException` "Nothing to update", as does the `(string, ProvisionedThroughput)` overload with a null throughput. See [Table operations](Table-Operations#updatetableasync) |
 
 ### Item CRUD
 
@@ -195,6 +195,21 @@ Enumerating a paginator to completion returns every record the unpaged call retu
 This holds for `ListExports` and `ListImports` even when several records share a `start_time`. Those two sort by `start_time`, which is not unique, so their continuation token pages on `(start_time, arn)` — the arn is unique, which makes the pair a total order and the paging exactly-once regardless of ties.
 
 A page that exactly fills your `Limit` and exhausts the results ends the enumeration. `Scan` and `Query` are the exception: they can yield a final page with no items, because `LastEvaluatedKey` is returned whenever the number of evaluated items equals `Limit`. See [query and scan](Query-and-Scan#pagination) for that behavior.
+
+## Validation errors
+
+A request that fails validation throws `AmazonDynamoDBException` with `ErrorCode` `"ValidationException"`, `ErrorType` `Sender`, and `StatusCode` 400, matching DynamoDB. The message is DynamoDB's own, for example `1 validation error detected: Value null at 'item' failed to satisfy constraint: Member must not be null`. This covers:
+
+- missing required members
+- table names that break the naming rule (see [Table operations](Table-Operations#validation))
+- expression syntax errors, such as `Invalid UpdateExpression: Syntax error; ...`
+- undefined expression attribute names and values
+- arithmetic and `list_append` operands of the wrong type
+- a `Query` with neither `KeyConditionExpression` nor `KeyConditions`
+- a legacy condition with an unsupported comparison operator
+- an item that breaks an item rule (see [Item operations](Item-Operations#item-validation))
+
+A null request object still throws `ArgumentNullException`, and an out-of-scope method still throws `NotSupportedException`.
 
 ## Behavioral differences
 

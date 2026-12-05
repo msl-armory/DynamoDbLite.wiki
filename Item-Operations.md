@@ -4,6 +4,8 @@
 
 DynamoDbLite supports the four core item operations: Put, Get, Delete, and Update. All operations support [expressions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.html) (condition, projection, update) and expression attribute name/value substitution. See [Working with Items](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/WorkingWithItems.html) in the AWS docs.
 
+Every write checks the item against DynamoDB's item rules; see [item validation](#item-validation).
+
 ## PutItemAsync
 
 Writes an item to a table. If an item with the same key already exists, it is replaced.
@@ -212,11 +214,11 @@ The right-hand side of a `SET` action supports several forms:
 | `if_not_exists` | `SET #a = if_not_exists(#a, :default)` | Use the existing value if present, otherwise use the default |
 | `list_append` | `SET #a = list_append(#a, :newItems)` | Concatenate two lists |
 
-**Arithmetic** — both operands must be numbers (`N`). Throws `ArgumentException` if either operand is a non-numeric type. Computation uses `decimal` precision internally, avoiding floating-point rounding for counter and financial use cases.
+**Arithmetic** — both operands must be numbers (`N`). Throws a `ValidationException` if either operand is a non-numeric type. Computation uses `decimal` precision internally, avoiding floating-point rounding for counter and financial use cases.
 
 **`if_not_exists(path, default)`** — returns the current value at `path` if it exists, otherwise evaluates `default`. Commonly combined with arithmetic for atomic counters: `SET ViewCount = if_not_exists(ViewCount, :zero) + :one`.
 
-**`list_append(list1, list2)`** — both operands must be lists (`L`). Throws `ArgumentException` if either operand is a non-list type. To prepend, swap the order: `list_append(:newItems, #a)`.
+**`list_append(list1, list2)`** — both operands must be lists (`L`). Throws a `ValidationException` if either operand is a non-list type. To prepend, swap the order: `list_append(:newItems, #a)`.
 
 ### ADD behavior
 
@@ -272,15 +274,28 @@ var response = await client.UpdateItemAsync(new UpdateItemRequest
 
 ### Validation
 
-- Key attributes cannot be modified via UpdateExpression (throws `AmazonDynamoDBException`)
-- Arithmetic operands must both be numeric — throws `ArgumentException` on type mismatch
-- `list_append` operands must both be lists — throws `ArgumentException` on type mismatch
+- Key attributes cannot be modified via UpdateExpression (throws `ValidationException`)
+- Arithmetic operands must both be numeric — throws `ValidationException` on type mismatch
+- `list_append` operands must both be lists — throws `ValidationException` on type mismatch
+- The updated item must still pass the [item rules](#item-validation); an item over 400 KB fails with `Item size to update has exceeded the maximum allowed size`
 
 ### Exceptions
 
 - `ResourceNotFoundException` — table doesn't exist
 - `ConditionalCheckFailedException` — condition expression evaluated to false
-- `AmazonDynamoDBException` — attempting to update a key attribute
+- `AmazonDynamoDBException` (`ValidationException`) — attempting to update a key attribute, or an invalid request or item
+
+## Item validation
+
+DynamoDbLite enforces DynamoDB's item rules on every write path: `PutItem`, `UpdateItem`, `BatchWriteItem`, `TransactWriteItems`, and `ImportTable`. A broken rule throws `AmazonDynamoDBException` with `ErrorCode` `ValidationException` and DynamoDB's message. See [Item sizes and formats](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/CapacityUnitCalculations.html) in the AWS docs.
+
+- **Item size** — at most 400 KB (409,600 bytes), counting attribute names as well as values. A larger item fails with `Item size has exceeded the maximum allowed size`.
+- **Key values** — table and index key attributes can't hold an empty string or empty binary value. A key value must match the type in `AttributeDefinitions`; a mismatch fails with `Type mismatch for key SK expected: N actual: S` or `Type mismatch for Index Key GK Expected: S Actual: N IndexName: ...`.
+- **Sets** — an empty `SS`, `NS`, or `BS` is rejected.
+- **Numbers** — a malformed number fails with `A value provided cannot be converted into a number`. A number may have at most 38 significant digits, and its magnitude must lie between 1E-130 and 1E126.
+- **Empty values** — an `AttributeValue` with no type set, or with `NULL = false`, is rejected.
+
+`ExpressionAttributeValues` and the values in legacy `AttributeUpdates` follow the same value rules.
 
 ## Expression attribute substitution
 

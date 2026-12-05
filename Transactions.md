@@ -102,7 +102,7 @@ await client.TransactWriteItemsAsync(new TransactWriteItemsRequest
 
 ### Error handling
 
-If any condition fails, a `TransactionCanceledException` is thrown with per-action details:
+If any condition fails, a `TransactionCanceledException` is thrown with DynamoDB's message, for example `Transaction cancelled, please refer cancellation reasons for specific reasons [ConditionalCheckFailed, None]`, and per-action details:
 
 ```csharp
 try
@@ -113,12 +113,14 @@ catch (TransactionCanceledException ex)
 {
     foreach (var reason in ex.CancellationReasons)
     {
-        Console.WriteLine($"Code: {reason.Code}");    // "ConditionalCheckFailed" or "None"
+        Console.WriteLine($"Code: {reason.Code}");    // "ConditionalCheckFailed", "ValidationError", or "None"
         Console.WriteLine($"Message: {reason.Message}");
         // reason.Item contains the existing item if ReturnValuesOnConditionCheckFailure = ALL_OLD
     }
 }
 ```
+
+As in DynamoDB, a `Put` or `Update` that writes an index key of the wrong type cancels the transaction instead of rejecting the request. That action's reason has `Code` `ValidationError` and a message such as `Type mismatch for Index Key GK Expected: S Actual: N IndexName: ...`. Any other broken [item rule](Item-Operations#item-validation) throws `ValidationException`.
 
 ### ReturnValuesOnConditionCheckFailure
 

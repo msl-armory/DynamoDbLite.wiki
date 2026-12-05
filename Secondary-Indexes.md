@@ -271,7 +271,7 @@ The composite primary key is `(pk, sk, table_pk, table_sk)`, which lets multiple
 - GSI limit is 5 per table (DynamoDB default is 20)
 - `ConsistentRead` on GSI throws `AmazonDynamoDBException` (matches DynamoDB)
 - LSIs must be defined at table creation (matches DynamoDB)
-- Index provisioned throughput is stored but not enforced
+- Index provisioned throughput is not stored: GSI descriptions return a `ProvisionedThroughput` with null `ReadCapacityUnits`, `WriteCapacityUnits`, and `NumberOfDecreasesToday` ([#214](https://github.com/marklauter/DynamoDbLite/issues/214))
 
 ## Next steps
 

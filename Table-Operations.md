@@ -57,6 +57,7 @@ await client.CreateTableAsync(new CreateTableRequest
 
 ### Validation
 
+- Table name must be 3–255 characters from `A-Z`, `a-z`, `0-9`, `_`, `-`, and `.`; otherwise the call throws `ValidationException`. Only `CreateTable` and `ImportTable` check the name up front. Other operations report a bad name only when no table has that name, so a table created before this rule stays reachable
 - Key schema must have exactly one HASH key and at most one RANGE key
 - All key attribute names must appear in `AttributeDefinitions`
 - Attribute definitions must exactly cover all referenced key attributes (table + indexes)
@@ -257,6 +258,9 @@ await client.UpdateTableAsync(new UpdateTableRequest
 ### Exceptions
 
 - Throws `ResourceNotFoundException` if the table doesn't exist
+- Throws `AmazonDynamoDBException` with `ErrorCode` `ValidationException` and message `Nothing to update` if the request sets no update field. `AttributeDefinitions` alone is not an update, nor is an empty `GlobalSecondaryIndexUpdates` list. The table lookup runs first, so a missing table still throws `ResourceNotFoundException`
+- Throws `ValidationException` `Update global secondary index action is null` if a `GlobalSecondaryIndexUpdate` sets none of `Create`, `Update`, or `Delete`; no GSI change is applied
+- The `UpdateTableAsync(string, ProvisionedThroughput)` overload runs the same checks, so a null throughput throws `Nothing to update`
 - Throws `AmazonDynamoDBException` for invalid GSI operations: creating a duplicate index name, exceeding the per-table limit of 5 GSIs, referencing a key attribute not present in `AttributeDefinitions`, or deleting an index that doesn't exist
 
 ### Parity notes
