@@ -203,6 +203,10 @@ var response = await client.ImportTableAsync(new ImportTableRequest
 
 The table is created and every item loaded before the call returns.
 
+`InputCompressionType` accepts `GZIP`, `ZSTD`, and `NONE`, as in AWS; unset means `NONE`. Every file in the data directory is read, as AWS reads every object under the prefix. A stray file there fails the import. Hidden files and dot-files are skipped. A file that doesn't match the declared compression fails the import, and `FailureMessage` names the file and the compression.
+
+A truncated GZIP file whose cut falls exactly on a line break imports as `COMPLETED` without the items after the cut. .NET's `GZipStream` reports no error for a truncated stream. A complete file always imports in full. A cut anywhere else fails the import.
+
 ### DescribeImportAsync / ListImportsAsync
 
 Check import status and list imports:

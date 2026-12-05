@@ -96,7 +96,7 @@ The **Status** column in each matrix table uses these labels:
 | `ExportTableToPointInTimeAsync` | **Supported** | Local filesystem via `S3Bucket` field (treated as a directory path); DYNAMODB_JSON only |
 | `DescribeExportAsync` | **Supported** | |
 | `ListExportsAsync` | **Supported** | |
-| `ImportTableAsync` | **Supported** | Local filesystem via `S3BucketSource.S3Bucket` field (treated as a directory path); DYNAMODB_JSON only |
+| `ImportTableAsync` | **Supported** | Local filesystem via `S3BucketSource.S3Bucket` field (treated as a directory path); DYNAMODB_JSON only; GZIP, ZSTD, or no compression — see [import](Tags-and-Admin#importtableasync) |
 | `DescribeImportAsync` | **Supported** | |
 | `ListImportsAsync` | **Supported** | |
 
