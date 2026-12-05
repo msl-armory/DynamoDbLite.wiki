@@ -206,7 +206,7 @@ The table is created and every item loaded before the call returns.
 
 `InputCompressionType` accepts `GZIP`, `ZSTD`, and `NONE`, as in AWS; unset means `NONE`. Any other value throws `AmazonDynamoDBException` with `ErrorCode` `ValidationException` before the table or the import record is created. A DynamoDbLite export writes uncompressed `.json` files, so you import it as `NONE`. A real DynamoDB export writes `.json.gz` files, so you import it as `GZIP`.
 
-Every file in each export's `data/` directory is read, as AWS reads every object under the prefix. A stray file there fails the import. Hidden files and dot-files are skipped.
+Every file in each export's `data/` directory is read, as AWS reads every object under the prefix. A stray file there fails the import unless its content is valid DynamoDB JSON lines, in which case its items are imported. Hidden files and dot-files are skipped.
 
 A file that can't be read fails the import: `ImportStatus` is `FAILED`, `FailureCode` is `INTERNAL_ERROR`, and `FailureMessage` names the file and the declared compression. This covers a file in a different compression than declared, a compressed file imported as `NONE`, and a corrupt file.
 
