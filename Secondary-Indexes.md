@@ -98,6 +98,7 @@ await client.UpdateTableAsync(new UpdateTableRequest
 - Maximum 5 GSIs per table (DynamoDB's default is 20)
 - `ConsistentRead` is not supported on GSIs (throws `AmazonDynamoDBException`)
 - Index names must be unique within a table
+- On a provisioned table, a GSI's `ProvisionedThroughput` must set both capacity values, each at least 1, in `CreateTable` and in `UpdateTable` GSI `Create` (see [Table operations](Table-Operations#validation))
 
 ## Local secondary indexes (LSI)
 

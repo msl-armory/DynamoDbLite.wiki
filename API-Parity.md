@@ -205,6 +205,7 @@ A request that fails validation throws `AmazonDynamoDBException` with `ErrorCode
 - expression syntax errors, such as `Invalid UpdateExpression: Syntax error; ...`
 - undefined expression attribute names and values
 - arithmetic and `list_append` operands of the wrong type
+- provisioned throughput with a missing capacity value or one below 1 (see [Table operations](Table-Operations#validation))
 - a `Query` with neither `KeyConditionExpression` nor `KeyConditions`
 - a legacy condition with an unsupported comparison operator
 - an item that breaks an item rule (see [Item operations](Item-Operations#item-validation))

@@ -26,7 +26,7 @@ Task<CreateTableResponse> CreateTableAsync(
 - **TableName** (required) — name of the table to create
 - **KeySchema** (required) — exactly one HASH key, optionally one RANGE key
 - **AttributeDefinitions** (required) — type definitions for all key attributes (table + index keys)
-- **ProvisionedThroughput** — read/write capacity (stored but not enforced)
+- **ProvisionedThroughput** — read/write capacity (stored but not enforced; ignored when `BillingMode` is `PAY_PER_REQUEST`)
 - **GlobalSecondaryIndexes** — up to 5 GSIs (see [Secondary indexes](Secondary-Indexes))
 - **LocalSecondaryIndexes** — up to 5 LSIs (must share the table's partition key)
 - **Tags** — up to 50 key-value tags (see [Tags and admin](Tags-and-Admin))
@@ -63,6 +63,8 @@ await client.CreateTableAsync(new CreateTableRequest
 - Attribute definitions must exactly cover all referenced key attributes (table + indexes)
 - Duplicate table names throw `ResourceInUseException`
 - GSI limit: 5 per table; LSI limit: 5 per table
+- On a provisioned table, a `ProvisionedThroughput` must set both `ReadCapacityUnits` and `WriteCapacityUnits`, each at least 1. Each GSI's throughput follows the same rule. Otherwise the call throws `ValidationException` before anything is stored. The message is `Table read and write throughput must be at least 1, and cannot be null` for the table and `Global Secondary Index's read and write throughput must be at least 1, and cannot be null` for a GSI
+- A `PAY_PER_REQUEST` table ignores any throughput passed, and `DescribeTable` reports 0/0
 
 ### Parity notes
 
@@ -260,6 +262,7 @@ await client.UpdateTableAsync(new UpdateTableRequest
 - Throws `ResourceNotFoundException` if the table doesn't exist
 - Throws `AmazonDynamoDBException` with `ErrorCode` `ValidationException` and message `Nothing to update` if the request sets no update field. `AttributeDefinitions` alone is not an update, nor is an empty `GlobalSecondaryIndexUpdates` list. The table lookup runs first, so a missing table still throws `ResourceNotFoundException`
 - Throws `ValidationException` `Update global secondary index action is null` if a `GlobalSecondaryIndexUpdate` sets none of `Create`, `Update`, or `Delete`; no GSI change is applied
+- On a provisioned table, a GSI `Create` whose `ProvisionedThroughput` lacks a capacity value or sets one below 1 throws `ValidationException` `Global Secondary Index's read and write throughput must be at least 1, and cannot be null`; no GSI change is applied
 - The `UpdateTableAsync(string, ProvisionedThroughput)` overload runs the same checks, so a null throughput throws `Nothing to update`
 - Throws `AmazonDynamoDBException` for invalid GSI operations: creating a duplicate index name, exceeding the per-table limit of 5 GSIs, referencing a key attribute not present in `AttributeDefinitions`, or deleting an index that doesn't exist
 

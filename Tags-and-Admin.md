@@ -202,7 +202,7 @@ var response = await client.ImportTableAsync(new ImportTableRequest
 });
 ```
 
-The table is created, the import is recorded, and the items are loaded before the call returns. The table name must follow the [naming rule](Table-Operations#validation), checked before anything is created. If the table already exists, or a concurrent request creates it first, the call throws `ResourceInUseException` and records no import.
+The table is created, the import is recorded, and the items are loaded before the call returns. The table name must follow the [naming rule](Table-Operations#validation), checked before anything is created. `TableCreationParameters`, including `BillingMode`, follows the `CreateTable` [throughput rules](Table-Operations#validation), also checked before anything is created. If the table already exists, or a concurrent request creates it first, the call throws `ResourceInUseException` and records no import.
 
 `InputCompressionType` accepts `GZIP`, `ZSTD`, and `NONE`, as in AWS; unset means `NONE`. Any other value throws `AmazonDynamoDBException` with `ErrorCode` `ValidationException` before the table or the import record is created. A DynamoDbLite export writes uncompressed `.json` files, so you import it as `NONE`. A real DynamoDB export writes `.json.gz` files, so you import it as `GZIP`.
 

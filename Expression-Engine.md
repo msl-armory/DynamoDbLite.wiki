@@ -68,6 +68,8 @@ The condition expression parser and evaluator support:
 - **In**: `value IN (a, b, c)`
 - **Parentheses**: grouping with `(` and `)`
 
+`<`, `<=`, `>`, `>=`, and `BETWEEN` compare two strings, two numbers, or two binary values. On operands of mismatched types they evaluate to false.
+
 `size()` returns a number suitable for comparison (for example, `size(Items) > :n`). On a Number attribute it returns the character length of the string representation of the number — real DynamoDB rejects `size()` on `N`, so this is a deliberate deviation that lets `size()` work uniformly across types.
 
 ## Update expression clauses
