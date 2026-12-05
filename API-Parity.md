@@ -93,7 +93,7 @@ The **Status** column in each matrix table uses these labels:
 
 | Operation | Status | Notes |
 |---|---|---|
-| `ExportTableToPointInTimeAsync` | **Supported** | Local filesystem via `S3Bucket` field (treated as a directory path); DYNAMODB_JSON only |
+| `ExportTableToPointInTimeAsync` | **Supported** | Local filesystem via `S3Bucket` field (treated as a directory path); DYNAMODB_JSON only; uncompressed `.json` data files |
 | `DescribeExportAsync` | **Supported** | |
 | `ListExportsAsync` | **Supported** | |
 | `ImportTableAsync` | **Supported** | Local filesystem via `S3BucketSource.S3Bucket` field (treated as a directory path); DYNAMODB_JSON only; GZIP, ZSTD, or no compression — see [import](Tags-and-Admin#importtableasync) |
@@ -212,6 +212,7 @@ A page that exactly fills your `Limit` and exhausts the results ends the enumera
 | **Export/Import** | S3-based | Local filesystem (the `S3Bucket` field is reused as a directory path) |
 | **Export/Import timing** | Continues server-side after the response | Runs inline; the response still reports `IN_PROGRESS`, and the first `Describe` poll reports the terminal status |
 | **Export/Import format** | DYNAMODB_JSON and ION | DYNAMODB_JSON only |
+| **Export compression** | GZIP data files (`.json.gz`) | Uncompressed data files (`.json`) |
 | **Parallel scan** | Supports segments for parallelism | Segments honored but applied post-retrieval — partitions results, does not reduce per-call work; `Limit` counts pre-segmentation |
 | **Idempotency token** | Persisted server-side | In-memory cache with 10-minute TTL |
 | **UnprocessedKeys/Items** | May return unprocessed items under throttling | Always empty (all items processed) |
@@ -226,6 +227,7 @@ A page that exactly fills your `Limit` and exhausts the results ends the enumera
 - **Parallel scan caveats** — `TotalSegments` / `Segment` partition results post-retrieval. Each segment returns disjoint items, but segmentation does not reduce per-call work, and `Limit` applies to the pre-segmentation row count.
 - **Connection strings** — must follow Microsoft.Data.Sqlite format
 - **Export and import target the local filesystem** — the `S3Bucket` field is treated as a directory path. The operations do real work and round-trip data, but they do not talk to S3, so IAM, bucket policies, and cross-account access have no analog.
+- **Truncated GZIP import** — a truncated GZIP data file whose decompressed content ends exactly on a line break imports as `COMPLETED` without the items after the cut. See [import](Tags-and-Admin#importtableasync) and [#192](https://github.com/marklauter/DynamoDbLite/issues/192).
 
 ## See also
 

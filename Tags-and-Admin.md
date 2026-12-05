@@ -186,6 +186,7 @@ var response = await client.ImportTableAsync(new ImportTableRequest
         S3KeyPrefix = "my-export"
     },
     InputFormat = InputFormat.DYNAMODB_JSON,
+    InputCompressionType = InputCompressionType.NONE, // DynamoDbLite exports are uncompressed
     TableCreationParameters = new TableCreationParameters
     {
         TableName = "UsersImported",
@@ -203,9 +204,13 @@ var response = await client.ImportTableAsync(new ImportTableRequest
 
 The table is created and every item loaded before the call returns.
 
-`InputCompressionType` accepts `GZIP`, `ZSTD`, and `NONE`, as in AWS; unset means `NONE`. Every file in the data directory is read, as AWS reads every object under the prefix. A stray file there fails the import. Hidden files and dot-files are skipped. A file that doesn't match the declared compression fails the import, and `FailureMessage` names the file and the compression.
+`InputCompressionType` accepts `GZIP`, `ZSTD`, and `NONE`, as in AWS; unset means `NONE`. Any other value throws `AmazonDynamoDBException` with `ErrorCode` `ValidationException` before the table or the import record is created. A DynamoDbLite export writes uncompressed `.json` files, so you import it as `NONE`. A real DynamoDB export writes `.json.gz` files, so you import it as `GZIP`.
 
-A truncated GZIP file whose cut falls exactly on a line break imports as `COMPLETED` without the items after the cut. .NET's `GZipStream` reports no error for a truncated stream. A complete file always imports in full. A cut anywhere else fails the import.
+Every file in each export's `data/` directory is read, as AWS reads every object under the prefix. A stray file there fails the import. Hidden files and dot-files are skipped.
+
+A file that can't be read fails the import: `ImportStatus` is `FAILED`, `FailureCode` is `INTERNAL_ERROR`, and `FailureMessage` names the file and the declared compression. This covers a file in a different compression than declared, a compressed file imported as `NONE`, and a corrupt file.
+
+A complete GZIP file, single- or multi-member, always imports in full. A truncated GZIP file whose decompressed content ends exactly on a line break imports as `COMPLETED` without the items after the cut. .NET's `GZipStream` reports no error for a truncated stream ([#192](https://github.com/marklauter/DynamoDbLite/issues/192)). A cut anywhere else fails the import. A truncated ZSTD file always fails the import.
 
 ### DescribeImportAsync / ListImportsAsync
 
@@ -234,7 +239,8 @@ Console.WriteLine(status.ImportTableDescription.ImportedItemCount);
 
 - Files are written to and read from the **local filesystem** (not S3)
 - Only `DYNAMODB_JSON` format is supported (ION is not implemented)
-- Compression is not supported
+- Export writes uncompressed `.json` data files; real DynamoDB writes GZIP `.json.gz` files
+- Import reads GZIP, ZSTD, or uncompressed data files, as real DynamoDB does
 - Export and import complete inline; their latency lands on the caller, where real DynamoDB would return first and finish server-side
 - Both report `IN_PROGRESS` in their initial response, and `DescribeExportAsync` / `DescribeImportAsync` report the terminal status on the first poll
 
