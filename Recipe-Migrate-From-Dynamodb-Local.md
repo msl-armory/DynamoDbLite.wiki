@@ -77,7 +77,7 @@ A handful of test patterns rely on DynamoDB Local behavior that DynamoDbLite doe
 - **Tests that rely on TTL-expired items remaining visible briefly.** DynamoDB and DynamoDB Local delete TTL-expired items on a delay; DynamoDbLite filters them at read time. A test that puts a TTL-expired item and then reads it back expecting to see it will fail under DynamoDbLite.
 - **Tests that use `TotalSegments` to speed up scans.** DynamoDbLite accepts the segment fields but applies them post-retrieval — partitioning works, parallelism does not. See [FAQ](FAQ#does-parallel-scan-actually-parallelize-work).
 - **Tests that exercise `ConsumedCapacity` or `ScannedCount` matching ProvisionedThroughput throttling.** DynamoDbLite does not track capacity. Throughput numbers are stored but not enforced.
-- **Tests that use DynamoDB Streams, Backup & Restore, Global Tables, Kinesis Streams, PartiQL, Resource Policies, or Contributor Insights.** These features are out of scope for an in-process emulator and throw `NotSupportedException`. See the [API parity](API-Parity) matrix for the full list.
+- **Tests that use DynamoDB Streams, Backup & Restore, Global Tables, Kinesis Streams, PartiQL, Resource Policies, Contributor Insights, Vector Search, or Bulk Operations.** These features are out of scope for an in-process emulator and throw `NotSupportedException`. See the [API parity](API-Parity) matrix for the full list.
 
 The full behavioral diff list lives on the [API parity](API-Parity) page.
 

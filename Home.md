@@ -32,6 +32,7 @@ An in-process implementation of `IAmazonDynamoDB` backed by SQLite — for local
 | Kinesis Streams | Out of scope |
 | PartiQL | Out of scope |
 | Vector search | Out of scope |
+| Bulk operations (StartBulkPutItems) | Out of scope |
 
 See [API parity](API-Parity) for a detailed compatibility matrix.
 

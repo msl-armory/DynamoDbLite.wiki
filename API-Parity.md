@@ -87,7 +87,7 @@ The **Status** column in each matrix table uses these labels:
 | `DescribeEndpointsAsync` | **Stubbed** | Returns `dynamodb.localhost` |
 | `DescribeLimitsAsync` | **Stubbed** | Returns hardcoded limits (account: 80,000 R/W; table: 40,000 R/W) |
 | `DetermineServiceOperationEndpoint` | **Stubbed** | Returns `http://dynamodb.localhost` |
-| `Paginators` | **Supported** | All seven surfaces. Single-use, matching the SDK — see [pagination](#pagination) |
+| `Paginators` | **Supported** | All eight surfaces. Single-use, matching the SDK — see [pagination](#pagination) |
 
 ### Export and import
 
@@ -155,9 +155,18 @@ Vector search:
 
 - `SearchVectorsAsync` — vector similarity search needs an approximate-nearest-neighbor index and configurable distance functions (`COSINE`, `EUCLIDEAN`, `DOT_PRODUCT`), which SQLite has no analog for. Added to `IAmazonDynamoDB` in AWSSDK.DynamoDBv2 4.0.103.
 
+Bulk operations:
+
+- `CancelBulkOperationAsync`
+- `DescribeBulkOperationAsync`
+- `ListBulkOperationsAsync`
+- `StartBulkPutItemsAsync`
+
+A bulk operation is a server-side job that reads items from S3 and writes them to an existing table. The describe, list, and cancel calls track that job while it runs. DynamoDbLite does no work after a call returns, so there is no running job to describe or cancel. Added to `IAmazonDynamoDB` in AWSSDK.DynamoDBv2 4.1.0.
+
 ## Pagination
 
-`client.Paginators` returns a factory covering all seven paged operations: `Scan`, `Query`, `ListTables`, `BatchGetItem`, `ListExports`, `ListImports`, and `ListContributorInsights`.
+`client.Paginators` returns a factory covering all eight paged operations: `Scan`, `Query`, `ListTables`, `BatchGetItem`, `ListExports`, `ListImports`, `ListContributorInsights`, and `ListBulkOperations`.
 
 ```csharp
 await foreach (var page in client.Paginators.Scan(request).Responses)
@@ -177,7 +186,7 @@ Three behaviors match the AWS SDK:
 - **Construction issues no call.** Building a paginator does no work, including on a disposed client. Failures surface on first enumeration.
 - **The request is the cursor.** The paginator writes continuation tokens onto the request instance you supply, so that instance is spent once it has backed an enumeration. Reusing it for a later paginator resumes where the previous one stopped. Construct a fresh request instead.
 
-`ListContributorInsights` is out of scope, so enumerating it throws `NotSupportedException`. The paginator itself still constructs.
+`ListContributorInsights` and `ListBulkOperations` are out of scope, so enumerating either throws `NotSupportedException`. The paginators themselves still construct.
 
 ### Delivery guarantees
 
