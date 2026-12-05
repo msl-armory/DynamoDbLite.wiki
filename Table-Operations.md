@@ -132,7 +132,7 @@ Console.WriteLine(description.TableArn);         // arn:aws:dynamodb:local:00000
 | `TableStatus` | Always `ACTIVE` |
 | `KeySchema` | Partition and sort key definitions |
 | `AttributeDefinitions` | Attribute type definitions |
-| `ProvisionedThroughput` | Stored throughput values |
+| `ProvisionedThroughput` | Stored read and write capacity (0/0 for on-demand tables); `NumberOfDecreasesToday` is 0; `LastIncreaseDateTime` and `LastDecreaseDateTime` are omitted |
 | `CreationDateTime` | When the table was created |
 | `ItemCount` | Exact count (updated on every write) |
 | `TableSizeBytes` | Sum of JSON payload lengths |
@@ -193,7 +193,7 @@ foreach (var name in allTables)
 
 ## UpdateTableAsync
 
-Modifies an existing table. Supports GSI creation (with backfill), GSI deletion, and provisioned-throughput updates (accepted but not enforced).
+Modifies an existing table. Supports GSI creation (with backfill) and GSI deletion. Provisioned-throughput updates are accepted and discarded, so `DescribeTable` keeps reporting the original values ([#213](https://github.com/marklauter/DynamoDbLite/issues/213)).
 
 ### Signatures
 
@@ -252,7 +252,7 @@ await client.UpdateTableAsync(new UpdateTableRequest
 
 - **GSI Create**: creates the index table and backfills all existing items synchronously
 - **GSI Delete**: drops the index table and updates metadata
-- **Throughput Update**: accepted but has no effect (no throttling)
+- **Throughput Update**: accepted and discarded; the stored capacity does not change
 
 ### Exceptions
 
