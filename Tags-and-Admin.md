@@ -202,15 +202,26 @@ var response = await client.ImportTableAsync(new ImportTableRequest
 });
 ```
 
-The table is created and every item loaded before the call returns.
+The table is created, the import is recorded, and the items are loaded before the call returns. If the table already exists, or a concurrent request creates it first, the call throws `ResourceInUseException` and records no import.
 
 `InputCompressionType` accepts `GZIP`, `ZSTD`, and `NONE`, as in AWS; unset means `NONE`. Any other value throws `AmazonDynamoDBException` with `ErrorCode` `ValidationException` before the table or the import record is created. A DynamoDbLite export writes uncompressed `.json` files, so you import it as `NONE`. A real DynamoDB export writes `.json.gz` files, so you import it as `GZIP`.
 
-Every file in each export's `data/` directory is read, as AWS reads every object under the prefix. A stray file there fails the import unless its content is valid DynamoDB JSON lines, in which case its items are imported. Hidden files and dot-files are skipped.
+Every file in each export's `data/` directory is read, as AWS reads every object under the prefix. A stray file there is read like any data file: its valid DynamoDB JSON lines import, and each other line counts as an invalid item. Hidden files and dot-files are skipped.
 
-A file that can't be read fails the import: `ImportStatus` is `FAILED`, `FailureCode` is `INTERNAL_ERROR`, and `FailureMessage` names the file and the declared compression. This covers a file in a different compression than declared, a compressed file imported as `NONE`, and a corrupt file.
+An invalid item is logged, counted, and skipped, and the import continues. An item is invalid when its line isn't JSON, isn't an object, has no `Item`, or holds a malformed or repeated attribute. An item that `PutItem` rejects, for example for a missing or mistyped key, is also invalid. If any item is skipped, the import ends with:
 
-A complete GZIP file, single- or multi-member, always imports in full. A truncated GZIP file whose decompressed content ends exactly on a line break imports as `COMPLETED` without the items after the cut. .NET's `GZipStream` reports no error for a truncated stream ([#192](https://github.com/marklauter/DynamoDbLite/issues/192)). A cut anywhere else fails the import. A truncated ZSTD file always fails the import.
+- `ImportStatus` `FAILED`
+- `FailureCode` `ItemValidationError`
+- `FailureMessage` "Some of the items failed validation checks and were not imported. Please check CloudWatch error logs for more details."
+- `ErrorCount`, `ImportedItemCount`, `ProcessedItemCount`, and `ProcessedSizeBytes` reported
+
+As in AWS, the table and the items that imported are kept. Each skipped item is logged with the import ARN, the data file, and the line number, in place of the CloudWatch error log.
+
+A file that can't be read as its declared compression stops that file only. The rest of it is skipped, it counts as one error, and the import continues with the next file. This covers a compressed file imported as `NONE`, a file in a different compression than declared, and a corrupt compressed file. The import ends `FAILED` with `ItemValidationError`, and `FailureMessage` names the first such file and its compression after the AWS text.
+
+Any other failure, such as a store write error, ends the import `FAILED` with `FailureCode` `INTERNAL_ERROR` and records the counts reached before it.
+
+A complete GZIP file, single- or multi-member, always imports in full. A truncated GZIP file ends without an error, because .NET's `GZipStream` reports none for a truncated stream ([#192](https://github.com/marklauter/DynamoDbLite/issues/192)). If its decompressed content ends exactly on a line break, the import ends `COMPLETED` without the items after the cut. Otherwise the cut-off last line counts as an invalid item. A truncated ZSTD file is skipped from the cut as an unreadable file.
 
 ### DescribeImportAsync / ListImportsAsync
 
