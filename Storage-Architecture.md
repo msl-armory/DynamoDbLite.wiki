@@ -42,13 +42,15 @@ CREATE TABLE IF NOT EXISTS items (
 | Column | Description |
 |---|---|
 | `table_name` | Which DynamoDB table this item belongs to |
-| `pk` | Partition key value as a string. Binary (`B`) keys are stored as Base64. |
-| `sk` | Sort key value (empty string if no sort key) |
+| `pk` | Partition key value as a string. Binary (`B`) keys are stored as Base64; number (`N`) keys in canonical form, so `1`, `1.0`, and `1e0` are one key. |
+| `sk` | Sort key value, encoded like `pk` (empty string if no sort key) |
 | `sk_num` | Numeric sort key for proper numeric ordering (NULL for string sort keys) |
 | `ttl_epoch` | Unix epoch for TTL expiration (NULL if no TTL) |
 | `item_json` | Full item serialized as DynamoDB JSON |
 
-All DynamoDB tables share a single `items` SQLite table, partitioned by `table_name`. The `ttl_epoch` column is added via `ALTER TABLE` on startup if missing, supporting databases created before TTL was introduced.
+All DynamoDB tables share a single `items` SQLite table, partitioned by `table_name`. The `ttl_epoch` column is added via `ALTER TABLE` on startup if missing, supporting databases created before TTL was introduced. Index tables store number keys in the same canonical form.
+
+Opening a database whose `PRAGMA user_version` is below 1 rewrites its number keys to canonical form once, in the items and their key columns. Raw keys that are numerically equal collapse to one item, and affected index tables are rebuilt. The store then sets `user_version` to 1.
 
 ### `ttl_config` — TTL settings
 

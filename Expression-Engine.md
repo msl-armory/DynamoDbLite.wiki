@@ -81,7 +81,7 @@ The update expression parser supports all four DynamoDB clauses:
 - **ADD** — `ADD path :val` (numeric addition or set union)
 - **DELETE** — `DELETE path :val` (set subtraction)
 
-Multiple clauses can appear in a single expression and **must appear in the order SET → REMOVE → ADD → DELETE** (the parser is order-sensitive): `SET #a = :v1 REMOVE #b ADD #c :v2`.
+Multiple clauses can appear in a single expression, in any order, each at most once: `SET #a = :v1 REMOVE #b ADD #c :v2`. A repeated clause, or tokens left over after the last clause, is a syntax error.
 
 Unlike `SET`, the `ADD` and `DELETE` clauses accept only an `ExpressionAttributeValue` reference (`:val`) as their second operand — a path-to-path form (`ADD path1 path2`) is not supported.
 

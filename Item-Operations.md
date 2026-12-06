@@ -10,6 +10,8 @@ Every write checks the item against DynamoDB's item rules; see [item validation]
 
 Writes an item to a table. If an item with the same key already exists, it is replaced.
 
+Number (`N`) key values are compared by value, so `1`, `1.0`, and `1e0` name the same key. Table and index key attributes are stored and returned in canonical form (`1.0` comes back as `1`). Non-key numbers keep the form they were written in.
+
 ### Signatures
 
 ```csharp
@@ -199,7 +201,7 @@ Task<UpdateItemResponse> UpdateItemAsync(string tableName, Dictionary<string, At
 
 You can combine multiple clauses in a single expression: `SET #a = :v REMOVE #b ADD #c :n DELETE #d :s`.
 
-Each clause is optional, but they must appear in the fixed order `SET` → `REMOVE` → `ADD` → `DELETE`. An expression with clauses out of this order yields a parse error.
+Each clause is optional and may appear in any order, but at most once. A repeated clause fails with `Invalid UpdateExpression: The "REMOVE" section can only be used once in an update expression;`.
 
 ### SET value expressions
 
@@ -237,7 +239,7 @@ If the existing attribute and the provided value have mismatched types, `ADD` is
 
 - **String set** (`SS`), **number set** (`NS`), **binary set** (`BS`) — removes matching elements from the set.
 
-If the attribute does not exist, `DELETE` is a no-op. If the existing attribute and the provided value have mismatched types, `DELETE` is silently ignored.
+DynamoDB has no empty sets, so a `DELETE` that removes every element removes the attribute. If the attribute does not exist, `DELETE` is a no-op. If the existing attribute and the provided value have mismatched types, `DELETE` fails with `ValidationException` `An operand in the update expression has an incorrect data type`. The legacy `AttributeUpdates` `DELETE` action also removes an emptied set, and rejects a type mismatch with `Type mismatch for attribute to update`.
 
 ### Example
 
