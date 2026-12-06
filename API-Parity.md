@@ -243,7 +243,7 @@ A null request object still throws `ArgumentNullException`, and an out-of-scope 
 - **Parallel scan caveats** — `TotalSegments` / `Segment` partition results post-retrieval. Each segment returns disjoint items, but segmentation does not reduce per-call work, and `Limit` applies to the pre-segmentation row count.
 - **Connection strings** — must follow Microsoft.Data.Sqlite format
 - **Export and import target the local filesystem** — the `S3Bucket` field is treated as a directory path. The operations do real work and round-trip data, but they do not talk to S3, so IAM, bucket policies, and cross-account access have no analog.
-- **Truncated GZIP import** — a truncated GZIP data file whose decompressed content ends exactly on a line break imports as `COMPLETED` without the items after the cut. See [import](Tags-and-Admin#importtableasync) and [#192](https://github.com/marklauter/DynamoDbLite/issues/192).
+- **Truncated GZIP import** — a truncated GZIP data file whose decompressed content ends exactly on a line break imports as `COMPLETED` without the items after the cut. See [import](Tags-and-Admin#importtableasync) and [#192](https://github.com/msl-armory/DynamoDbLite/issues/192).
 
 ## See also
 

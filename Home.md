@@ -1,4 +1,4 @@
-![MSL Armory](https://raw.githubusercontent.com/marklauter/DynamoDbLite/main/images/msl.armory.small.png "MSL Armory")
+![MSL Armory](https://raw.githubusercontent.com/msl-armory/DynamoDbLite/main/images/msl.armory.small.png "MSL Armory")
 
 # DynamoDbLite
 

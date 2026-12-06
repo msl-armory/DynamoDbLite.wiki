@@ -34,4 +34,4 @@
 - [Expression engine](Expression-Engine)
 
 ---
-[Repo](https://github.com/marklauter/DynamoDbLite) · [NuGet](https://www.nuget.org/packages/MSL.DynamoDbLite/)
+[Repo](https://github.com/msl-armory/DynamoDbLite) · [NuGet](https://www.nuget.org/packages/MSL.DynamoDbLite/)

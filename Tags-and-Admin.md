@@ -221,7 +221,7 @@ A file that can't be read as its declared compression stops that file only. The 
 
 Any other failure, such as a store write error, ends the import `FAILED` with `FailureCode` `INTERNAL_ERROR` and records the counts reached before it.
 
-A complete GZIP file, single- or multi-member, always imports in full. A truncated GZIP file ends without an error, because .NET's `GZipStream` reports none for a truncated stream ([#192](https://github.com/marklauter/DynamoDbLite/issues/192)). If its decompressed content ends exactly on a line break, the import ends `COMPLETED` without the items after the cut. Otherwise the cut-off last line counts as an invalid item. A truncated ZSTD file is skipped from the cut as an unreadable file.
+A complete GZIP file, single- or multi-member, always imports in full. A truncated GZIP file ends without an error, because .NET's `GZipStream` reports none for a truncated stream ([#192](https://github.com/msl-armory/DynamoDbLite/issues/192)). If its decompressed content ends exactly on a line break, the import ends `COMPLETED` without the items after the cut. Otherwise the cut-off last line counts as an invalid item. A truncated ZSTD file is skipped from the cut as an unreadable file.
 
 ### DescribeImportAsync / ListImportsAsync
 

@@ -196,7 +196,7 @@ foreach (var name in allTables)
 
 ## UpdateTableAsync
 
-Modifies an existing table. Supports GSI creation (with backfill) and GSI deletion. Provisioned-throughput updates are accepted and discarded, so `DescribeTable` keeps reporting the original values ([#213](https://github.com/marklauter/DynamoDbLite/issues/213)).
+Modifies an existing table. Supports GSI creation (with backfill) and GSI deletion. Provisioned-throughput updates are accepted and discarded, so `DescribeTable` keeps reporting the original values ([#213](https://github.com/msl-armory/DynamoDbLite/issues/213)).
 
 ### Signatures
 

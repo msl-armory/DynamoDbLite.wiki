@@ -83,7 +83,7 @@ The full behavioral diff list lives on the [API parity](API-Parity) page.
 
 ## Container parity testing
 
-If you want to keep one slow path that runs the same tests against a real DynamoDB Local container — to detect parity drift introduced by future DynamoDbLite changes — the [`DynamoDbLite.Parity.Tests` project](https://github.com/marklauter/DynamoDbLite/tree/main/tests/DynamoDbLite.Parity.Tests) shows the pattern: a parameterized test suite that runs against in-memory DynamoDbLite, file-backed DynamoDbLite, and a Testcontainers-managed DynamoDB Local. Most consumer test suites do not need this — DynamoDbLite is the test target and the `Parity.Tests` project is the safety net.
+If you want to keep one slow path that runs the same tests against a real DynamoDB Local container — to detect parity drift introduced by future DynamoDbLite changes — the [`DynamoDbLite.Parity.Tests` project](https://github.com/msl-armory/DynamoDbLite/tree/main/tests/DynamoDbLite.Parity.Tests) shows the pattern: a parameterized test suite that runs against in-memory DynamoDbLite, file-backed DynamoDbLite, and a Testcontainers-managed DynamoDB Local. Most consumer test suites do not need this — DynamoDbLite is the test target and the `Parity.Tests` project is the safety net.
 
 ## Next steps
 
